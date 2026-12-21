@@ -93,6 +93,9 @@ input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:1
 .bigtext .icon{font-size:14px;font-weight:700}
 .pop{position:absolute;z-index:37;pointer-events:none}
 #tilt{position:absolute;top:calc(38px + env(safe-area-inset-top));right:14px;z-index:9;display:none}
+#world{position:absolute;left:0;right:0;bottom:0;top:calc(34px + env(safe-area-inset-top));z-index:6;pointer-events:none}
+#world .icon{position:absolute;left:0;top:0;width:76px;pointer-events:auto;touch-action:none;will-change:transform}
+.grav #widgets,.grav #dock,.grav #dots{visibility:hidden}
 </style>
 <style id="custom"></style>
 </head>
@@ -100,7 +103,7 @@ input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:1
 <div id="phone">
   <div id="status"><span id="time"></span><span id="carrier">PocketBreak</span><span>▂▄▆ <span id="batt">100%</span></span></div>
   <div id="home"><div id="apps"><div id="widgets"><div class="w"><span id="wday"></span><b id="wnum"></b>No events today</div><div class="w">Riyadh<b>24°</b>☀️ Sunny</div></div></div><div id="dots"></div><div id="dock"></div></div>
-  <div id="fx"></div><button class="btn" id="tilt">Enable tilt</button>
+  <div id="fx"></div><div id="world"></div><button class="btn" id="tilt">Enable tilt</button>
   <div id="app"><header><button class="btn" onclick="closeApp()">‹ Home</button><span id="title"></span></header><div id="body"></div></div>
   <div id="lock"><div style="text-align:center"><div id="date"></div><div id="clock"></div><div id="msg"></div></div><button class="btn" onclick="unlock()">Swipe up to unlock</button></div>
   <div id="boot"></div><div id="cc"></div><div id="dim"></div>
@@ -361,28 +364,76 @@ $('apps').addEventListener('scroll',dot);
 let G={x:0,y:1}, bodies=[], raf=0, listening=false;
 function gravity(){
   cancelAnimationFrame(raf); bodies=[];
-  $('tilt').style.display=has('gravity')&&!listening?'block':'none';
-  if(!has('gravity')) return;
-  bodies=[...document.querySelectorAll('.page .icon')].map(el=>({el,x:0,y:0,vx:(Math.random()-.5)*3,vy:0}));
-  const step=()=>{
-    for(const b of bodies){
-      const e=b.el, pg=e.closest('.page');
-      b.vx=(b.vx+G.x*.6)*.99; b.vy=(b.vy+G.y*.6)*.99; b.x+=b.vx; b.y+=b.vy;
-      const minX=-e.offsetLeft, maxX=pg.clientWidth-e.offsetLeft-e.offsetWidth, minY=-e.offsetTop, maxY=pg.clientHeight-e.offsetTop-e.offsetHeight;
-      if(b.x<minX){b.x=minX;b.vx*=-.55} if(b.x>maxX){b.x=maxX;b.vx*=-.55}
-      if(b.y<minY){b.y=minY;b.vy*=-.55} if(b.y>maxY){b.y=maxY;b.vy*=-.55}
-    }
-    for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
-      const p=bodies[i],q=bodies[j]; if(p.el.parentNode!==q.el.parentNode)continue;
-      const dx=q.el.offsetLeft+q.x-p.el.offsetLeft-p.x, dy=q.el.offsetTop+q.y-p.el.offsetTop-p.y, d=Math.hypot(dx,dy)||1, min=p.el.offsetWidth*.95;
-      if(d<min){const nx=dx/d,ny=dy/d,o=(min-d)/2,v=((q.vx-p.vx)*nx+(q.vy-p.vy)*ny)*.6;
-        p.x-=nx*o;p.y-=ny*o;q.x+=nx*o;q.y+=ny*o;
-        if(v<0){p.vx+=v*nx;p.vy+=v*ny;q.vx-=v*nx;q.vy-=v*ny}}
-    }
-    for(const b of bodies)b.el.style.transform=`translate(${b.x}px,${b.y}px)`;
+  const world=$('world'); world.innerHTML='';
+  const on=has('gravity');
+  $('phone').classList.toggle('grav',on);
+  $('tilt').style.display=on&&!listening?'block':'none';
+  if(!on) return;
+  const icons=[...document.querySelectorAll('#apps .icon,#dock .icon')], W=$('phone').clientWidth;
+  const size=parseFloat($('phone').style.getPropertyValue('--sz'))||56, R=size/2;
+  const cols=Math.max(1,Math.floor(W/(size+24)));
+  bodies=icons.map((el,i)=>{
+    world.append(el); el.style.transformOrigin=`50% ${R}px`;
+    const b={el,x:(i%cols+.5)*W/cols,y:R+12+Math.floor(i/cols)*(size+26),vx:(Math.random()-.5)*2,vy:0,a:0,w:(Math.random()-.5)*.06,held:false};
+    grab(b); return b;
+  });
+  let last=performance.now();
+  const step=now=>{
+    const dt=Math.min(2,(now-last)/16.67)/4; last=now;
+    for(let n=0;n<4;n++) physics(dt,R);
+    for(const b of bodies) b.el.style.transform=`translate(${b.x-b.el.offsetWidth/2}px,${b.y-R}px) rotate(${b.a}rad)`;
     raf=requestAnimationFrame(step);
   };
-  raf=requestAnimationFrame(step);
+  step(last);
+}
+function physics(dt,R){
+  const W=$('world').clientWidth,H=$('world').clientHeight; if(!H)return;
+  const E=.25, MU=.25;
+  // contact with normal (nx,ny) pointing from the surface into the body
+  const wall=(b,nx,ny)=>{
+    const vn=b.vx*nx+b.vy*ny; if(vn>=0)return;
+    const j=-(1+(vn<-1.5?E:0))*vn; b.vx+=j*nx; b.vy+=j*ny;
+    const tx=-ny,ty=nx, vt=b.vx*tx+b.vy*ty-b.w*R;
+    const f=Math.max(-MU*j,Math.min(MU*j,-vt/3));
+    b.vx+=f*tx; b.vy+=f*ty; b.w-=2*f/R;
+  };
+  for(const b of bodies){
+    if(b.held)continue;
+    b.vx+=G.x*.55*dt; b.vy+=G.y*.55*dt;
+    const drag=1-.004*dt; b.vx*=drag; b.vy*=drag; b.w*=drag;
+    const v=Math.hypot(b.vx,b.vy); if(v>22){b.vx*=22/v;b.vy*=22/v}
+    b.x+=b.vx*dt; b.y+=b.vy*dt; b.a+=b.w*dt;
+  }
+  for(let i=0;i<bodies.length;i++)for(let k=i+1;k<bodies.length;k++){
+    const p=bodies[i],q=bodies[k], dx=q.x-p.x, dy=q.y-p.y, d=Math.hypot(dx,dy)||.01;
+    if(d>=2*R)continue;
+    const nx=dx/d,ny=dy/d, ip=p.held?0:1, iq=q.held?0:1, sum=ip+iq; if(!sum)continue;
+    const o=(2*R-d)/sum; p.x-=nx*o*ip; p.y-=ny*o*ip; q.x+=nx*o*iq; q.y+=ny*o*iq;
+    const vn=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny; if(vn>=0)continue;
+    const j=-(1+(vn<-1.5?E:0))*vn/sum;
+    p.vx-=j*nx*ip; p.vy-=j*ny*ip; q.vx+=j*nx*iq; q.vy+=j*ny*iq;
+    const tx=-ny,ty=nx, vt=(q.vx-p.vx)*tx+(q.vy-p.vy)*ty-(p.w+q.w)*R;
+    const f=Math.max(-MU*j,Math.min(MU*j,-vt/6));
+    p.vx-=f*tx*ip; p.vy-=f*ty*ip; q.vx+=f*tx*iq; q.vy+=f*ty*iq; p.w-=2*f/R*ip; q.w-=2*f/R*iq;
+  }
+  for(const b of bodies){
+    if(b.x<R){b.x=R;wall(b,1,0)} if(b.x>W-R){b.x=W-R;wall(b,-1,0)}
+    if(b.y<R){b.y=R;wall(b,0,1)} if(b.y>H-R-14){b.y=H-R-14;wall(b,0,-1)}
+  }
+}
+// pick an icon up and throw it; a short tap still opens the app
+function grab(b){
+  let p=null,moved=0,t=0;
+  b.el.onpointerdown=e=>{p=[e.clientX,e.clientY];moved=0;t=e.timeStamp;b.held=true;b.vx=b.vy=0;b.el.setPointerCapture(e.pointerId)};
+  b.el.onpointermove=e=>{
+    if(!p)return;
+    const dx=e.clientX-p[0],dy=e.clientY-p[1],k=16.67/Math.max(8,e.timeStamp-t);
+    p=[e.clientX,e.clientY];t=e.timeStamp;moved+=Math.hypot(dx,dy);
+    b.x+=dx;b.y+=dy;b.vx=dx*k;b.vy=dy*k;b.w=b.vx*.015;
+  };
+  b.el.onpointerup=b.el.onpointercancel=e=>{if(p&&e.timeStamp-t>100)b.vx=b.vy=0;p=null;b.held=false};
+  const open=b.open||(b.open=b.el.onclick);
+  b.el.onclick=e=>{if(moved<8)open(e)};
 }
 function onTilt(e){
   const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;

@@ -38,10 +38,13 @@ struct WebView: UIViewRepresentable {
 
         let motion = context.coordinator.motion
         if motion.isDeviceMotionAvailable {
-            motion.deviceMotionUpdateInterval = 1.0 / 30.0
+            motion.deviceMotionUpdateInterval = 1.0 / 60.0
             motion.startDeviceMotionUpdates(to: .main) { [weak web] data, _ in
-                guard let g = data?.gravity else { return }
-                web?.evaluateJavaScript("window.nativeTilt && nativeTilt(\(g.x), \(-g.y))", completionHandler: nil)
+                guard let d = data else { return }
+                // gravity plus the phone's own movement, so shaking throws the icons
+                let x = d.gravity.x + d.userAcceleration.x * 2.5
+                let y = d.gravity.y + d.userAcceleration.y * 2.5
+                web?.evaluateJavaScript("window.nativeTilt && nativeTilt(\(x), \(-y))", completionHandler: nil)
             }
         }
         return web
