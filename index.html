@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>PocketBreak</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;font:15px -apple-system,system-ui,sans-serif;display:flex;justify-content:center;align-items:center;height:100vh;height:100dvh;overflow:hidden}
+#phone{position:relative;width:100%;max-width:420px;height:100%;max-height:880px;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(160deg,#1b2a6b,#7b2d8e 55%,#e0685a)}
+@media(min-width:500px){#phone{border-radius:40px;border:8px solid #222}}
+#status{display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 22px 6px;font-weight:600;font-size:13px;z-index:30;text-shadow:0 1px 3px #0008}
+#home{flex:1;display:flex;flex-direction:column;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px;padding:16px;align-content:start}
+#apps{flex:1;overflow:auto}
+.five .grid{grid-template-columns:repeat(5,1fr)}
+.icon{background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;cursor:pointer;text-shadow:0 1px 3px #0009}
+.icon i{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px;box-shadow:0 3px 8px #0005}
+.five .icon i{width:48px;height:48px;font-size:24px}
+.circle .icon i{border-radius:50%}
+.nolabel .icon span{display:none}
+.jiggle .icon i{animation:j .25s infinite alternate}
+@keyframes j{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+#dock{margin:8px 10px calc(14px + env(safe-area-inset-bottom));padding:12px 4px;border-radius:28px;background:#fff3;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;justify-content:space-around}
+.clear #dock{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#dock .icon span{display:none}
+#app,#lock,#boot{position:absolute;inset:0;display:none;flex-direction:column}
+#app{background:#111218;z-index:10;padding-top:calc(36px + env(safe-area-inset-top))}
+#app header{display:flex;align-items:center;gap:12px;padding:8px 16px;font-weight:700;font-size:18px}
+#body{flex:1;overflow:auto;padding:8px 16px 20px}
+.btn{background:#3478f6;color:#fff;border:0;border-radius:18px;padding:8px 18px;font:600 14px system-ui;cursor:pointer}
+.btn.red{background:#d9434e}
+.row{display:flex;align-items:center;gap:12px;background:#1d1f29;border-radius:14px;padding:12px;margin-bottom:8px}
+.row div{flex:1}.row small{display:block;color:#9a9db0}
+#lock{z-index:20;align-items:center;justify-content:space-between;padding:90px 20px 40px;background:inherit}
+#clock{font-size:80px;font-weight:200}
+#boot{z-index:40;background:#000;padding:50px 18px;font:12px ui-monospace,Menlo,monospace;color:#5f8;white-space:pre-wrap;overflow:hidden}
+input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:10px;padding:12px;font:16px ui-monospace,Menlo,monospace}
+#out{white-space:pre-wrap;font:13px ui-monospace,Menlo,monospace;color:#7f9;margin-bottom:10px}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.calc button{height:64px;border:0;border-radius:32px;background:#2b2e3b;color:#fff;font-size:22px}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+#fx b{position:absolute;top:-20px;animation:fall linear infinite;font-weight:400}
+@keyframes fall{to{transform:translateY(110vh)}}
+.icon i{background-image:linear-gradient(#fff4,#0002)}
+#widgets{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:10px 20px 0}
+.w{height:140px;border-radius:22px;padding:14px;background:#0004;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.w b{display:block;font-size:44px;font-weight:300}
+#search{align-self:center;background:#fff3;border-radius:20px;padding:5px 14px;font-size:12px}
+.tabs{position:sticky;bottom:-20px;display:flex;justify-content:space-around;background:#111218;padding:12px 0}
+.tabs button{background:none;border:0;color:#777;font-size:13px}.tabs button.sel{color:#3b9cff}
+.mono .icon i{filter:grayscale(1)}.neon .icon i{background-color:#000!important;box-shadow:0 0 12px #3ff}
+.icon i{width:var(--sz,56px);height:var(--sz,56px)}
+#dock{backdrop-filter:blur(var(--blur,20px));-webkit-backdrop-filter:blur(var(--blur,20px))}
+#cc{position:absolute;left:0;right:0;top:0;z-index:35;background:#111c;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);padding:60px 20px 24px;border-radius:0 0 30px 30px;display:none}
+#dim{position:absolute;inset:0;background:#000;pointer-events:none;opacity:0;z-index:36}
+/* liquid glass */
+.w,#dock,#search,#cc,.btn,.row,.tabs,.calc button{border:1px solid #ffffff38;box-shadow:inset 0 1px 1px #fff7,inset 0 -1px 1px #fff2,0 8px 24px #0004}
+.w,#dock,#search,#cc,.tabs{background:linear-gradient(135deg,#ffffff3d,#ffffff0d 45%,#ffffff24);backdrop-filter:blur(var(--blur,18px)) saturate(190%);-webkit-backdrop-filter:blur(var(--blur,18px)) saturate(190%)}
+.clear #dock{background:none;border-color:transparent;box-shadow:none}
+.btn{background:linear-gradient(#5aa2ffdd,#2a6ae8cc)}.btn.red{background:linear-gradient(#ff6b76dd,#c92f3dcc)}
+.row{background:linear-gradient(135deg,#ffffff1f,#ffffff0a)}
+#app{background:linear-gradient(160deg,#1b1d2bf2,#101117f7)}
+.tabs{border-radius:26px;bottom:-8px}
+.icon i{position:relative;overflow:hidden;border:1px solid #ffffff55;box-shadow:inset 0 1px 2px #fff9,0 4px 12px #0005}
+.icon i::after{content:'';position:absolute;inset:0 0 50% 0;background:linear-gradient(#ffffff55,#fff0);border-radius:inherit}
+/* motion */
+.icon i,.btn,.calc button,#search{transition:transform .35s cubic-bezier(.3,1.8,.5,1),filter .2s}
+.icon:active i{transform:scale(.84);filter:brightness(.7)}
+.btn:active,.calc button:active,#search:active{transform:scale(.92)}
+#home{transition:transform .45s cubic-bezier(.2,.9,.2,1),filter .45s}
+.opened #home{transform:scale(.92);filter:blur(8px) brightness(.7)}
+#cc{animation:drop .5s cubic-bezier(.2,1.2,.3,1)}
+#lock{animation:fade .35s;touch-action:none}
+#body>*{animation:rise .45s cubic-bezier(.2,.9,.2,1) backwards}
+#body>.row:nth-child(2n){animation-delay:.05s}
+.enter .icon,.enter .w{animation:pop .55s cubic-bezier(.2,1.3,.3,1) backwards;animation-delay:var(--d)}
+@keyframes drop{from{transform:translateY(-100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes pop{from{opacity:0;transform:scale(1.35)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+#apps{display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#apps::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+#dots{display:flex;justify-content:center;gap:8px;padding:6px}
+#dots u{width:7px;height:7px;border-radius:4px;background:#fff5}#dots u.sel{background:#fff}
+.rainbow .icon i{animation:hue 4s linear infinite}@keyframes hue{to{filter:hue-rotate(360deg)}}
+.spin .icon i{animation:spin 6s ease-in-out infinite}@keyframes spin{0%,80%{transform:none}100%{transform:rotateY(360deg)}}
+.nowidgets #widgets{display:none}
+.scan::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:38;background:repeating-linear-gradient(#0000 0 2px,#0004 2px 4px)}
+.bigtext .icon{font-size:14px;font-weight:700}
+.pop{position:absolute;z-index:37;pointer-events:none}
+#tilt{position:absolute;top:calc(38px + env(safe-area-inset-top));right:14px;z-index:9;display:none}
+</style>
+<style id="custom"></style>
+</head>
+<body>
+<div id="phone">
+  <div id="status"><span id="time"></span><span id="carrier">PocketBreak</span><span>▂▄▆ <span id="batt">100%</span></span></div>
+  <div id="home"><div id="apps"><div id="widgets"><div class="w"><span id="wday"></span><b id="wnum"></b>No events today</div><div class="w">Riyadh<b>24°</b>☀️ Sunny</div></div></div><div id="dots"></div><div id="dock"></div></div>
+  <div id="fx"></div><button class="btn" id="tilt">Enable tilt</button>
+  <div id="app"><header><button class="btn" onclick="closeApp()">‹ Home</button><span id="title"></span></header><div id="body"></div></div>
+  <div id="lock"><div style="text-align:center"><div id="date"></div><div id="clock"></div><div id="msg"></div></div><button class="btn" onclick="unlock()">Swipe up to unlock</button></div>
+  <div id="boot"></div><div id="cc"></div><div id="dim"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id), KEY='pocketbreak';
+const fresh=()=>({jb:false,on:[],note:''});
+let S=fresh();
+try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const has=id=>S.on.includes(id);
+
+const TWEAKS=[
+ ['circle','⚪','Orbit Icons','Round app icons'],
+ ['five','🔢','FiveWide','5 icons per row'],
+ ['nolabel','🙈','NoNames','Hide icon labels'],
+ ['clear','🫥','GhostDock','Invisible dock'],
+ ['jiggle','🪇','Wobble','Icons dance'],
+ ['snow','❄️','Flurry','Snow on your home screen'],
+ ['midnight','🌌','Midnight','Dark theme wallpaper'],
+ ['matrix','🟩','CodeRain','Hacker wallpaper and falling code'],
+ ['carrier','📡','CarrierTag','Custom carrier text'],
+ ['cc','🎛️','ControlPlus','Tap the status bar for a control panel'],
+ ['bigclock','🕐','LockClock','Custom lock screen clock colour and message'],
+ ['mono','⚫','Mono Theme','Black and white icons'],
+ ['neon','💠','Neon Theme','Glowing icons'],
+ ['wall','🖼️','WallPick','Use your own photo as wallpaper'],
+ ['sizer','📏','IconSizer','Sliders for icon size and dock blur'],
+ ['css','🧪','TweakMaker','Adds an app for writing your own tweaks'],
+ ['gravity','🪐','Gravity','Icons fall and bounce as you tilt your phone'],
+ ['rainbow','🌈','Prism','Colour-cycling icons'],
+ ['spin','🌀','FlipSide','Icons flip now and then'],
+ ['confetti','🎉','Confetti','Bursts wherever you tap'],
+ ['bubbles','🫧','Bubbles','Floating bubbles'],
+ ['scan','📺','RetroCRT','Old TV scanlines'],
+ ['seconds','⏱️','Seconds','Seconds in the status bar clock'],
+ ['nowidgets','🧹','CleanHome','Hide the widgets'],
+ ['bigtext','🔠','BoldNames','Bigger, bolder icon labels']
+];
+
+const APPS={
+ phone:['📞','Phone','#2fbf4a'], messages:['💬','Messages','#35c759'], browser:['🧭','Browser','#1e7be0'], music:['🎵','Music','#e8395a'],
+ weather:['⛅','Weather','#3a8fd8'], camera:['📷','Camera','#777b85'], clock:['🕰️','Clock','#16161a'], calendar:['📅','Calendar','#d8453c'], maps:['🗺️','Maps','#4a9d5b'],
+ jailbreak:['🔓','PocketBreak','#c0392b'], depot:['📦','Depot','#8e5a2b'], term:['⌨️','Terminal','#222'],
+ files:['🗂️','Files','#2980b9'], notes:['📝','Notes','#d4a017'], calc:['🧮','Calculator','#555'],
+ maker:['🧪','TweakMaker','#7a3fd1'], settings:['⚙️','Settings','#6c7380'], photos:['🌄','Photos','#27ae60']
+};
+
+function icon(k){
+  const [e,n,c]=APPS[k], b=document.createElement('button');
+  b.className='icon'; b.innerHTML=`<i style="background:${c}">${e}</i><span>${n}</span>`;
+  b.onclick=()=>{
+    const r=b.querySelector('i').getBoundingClientRect(), p=$('phone').getBoundingClientRect();
+    from=`${r.x+r.width/2-p.x}px ${r.y+r.height/2-p.y}px`; open_(k);
+  }; return b;
+}
+function render(){
+  const p=$('phone');
+  TWEAKS.forEach(([id])=>p.classList.toggle(id,has(id)));
+  p.style.background=has('matrix')?'linear-gradient(#000,#042b10)':has('midnight')?'linear-gradient(#05060f,#1a1f4a)':'';
+  if(has('wall')&&S.wall) p.style.background=`url(${S.wall}) center/cover`;
+  p.style.setProperty('--sz',(has('sizer')&&S.size||(has('five')?48:56))+'px');
+  p.style.setProperty('--blur',(has('sizer')&&S.blur!=null?S.blur:20)+'px');
+  $('custom').textContent=has('css')?(S.css||''):'';
+  $('clock').style.color=has('bigclock')?(S.color||'#7ff'):'';
+  $('msg').textContent=has('bigclock')?(S.msg||''):'';
+  const hidden=S.jb?[]:['depot','term','files'];
+  const dock=['phone','browser','messages','music'];
+  if(!has('css')) hidden.push('maker');
+  const keys=Object.keys(APPS).filter(k=>!dock.includes(k)&&!hidden.includes(k));
+  const chunks=[keys.filter(k=>['camera','clock','calendar','maps','photos','notes','jailbreak','settings'].includes(k)),
+    keys.filter(k=>['calc','weather'].includes(k)),keys.filter(k=>['depot','term','files','maker'].includes(k))].filter(c=>c.length);
+  const w=$('widgets');
+  $('apps').replaceChildren(...chunks.map((c,i)=>{const pg=document.createElement('div');pg.className='page';const g=document.createElement('div');g.className='grid';g.append(...c.map(icon));if(!i)pg.append(w);pg.append(g);return pg}));
+  $('dots').innerHTML=chunks.map(()=>'<u></u>').join('');dot();
+  gravity();
+  $('dock').replaceChildren(...dock.map(icon));
+  $('carrier').textContent=has('carrier')?(S.carrier||'Jailbroken 😎'):'PocketBreak';
+  const fx=$('fx'); fx.innerHTML='';
+  if(has('snow')||has('matrix')||has('bubbles')) for(let i=0;i<35;i++){
+    const b=document.createElement('b');
+    b.textContent=has('matrix')?(Math.random()>.5?'1':'0'):has('bubbles')&&(!has('snow')||i%2)?'🫧':'❄';
+    b.style.cssText=`left:${Math.random()*100}%;animation-duration:${3+Math.random()*6}s;animation-delay:-${Math.random()*8}s;opacity:.6;color:${has('matrix')?'#3f6':'#fff'}`;
+    fx.appendChild(b);
+  }
+}
+
+function pkg(el,id,tab){
+  const [,e,n,d]=TWEAKS.find(t=>t[0]===id), on=has(id);
+  el.innerHTML=`<button class="btn" id="bk">‹ ${tab}</button><div style="text-align:center;padding:30px 0"><div style="font-size:64px">${e}</div><h2>${n}</h2><p style="margin:8px;color:#9a9db0">${d}</p><p style="color:#9a9db0;font-size:12px">Version 1.0 · Depot Main Repo</p><br><button class="btn ${on?'red':''}" id="q">${on?'Remove':'Get'}</button></div>`;
+  $('bk').onclick=()=>VIEWS.depot(el,tab);
+  $('q').onclick=()=>{
+    el.innerHTML=`<h2>Queue</h2><div class="row"><div>${n}<small>${on?'Remove':'Install'}</small></div></div><button class="btn" id="ok">Confirm</button>`;
+    $('ok').onclick=()=>boot(['Reading package lists...',(on?'Removing ':'Downloading ')+n+'...',(on?'Deleting files':'Unpacking')+'...','Setting up '+n+'...','Done.'],()=>{
+      S.on=on?S.on.filter(x=>x!==id):[...S.on,id];save();
+      el.innerHTML='<h2>Complete</h2><p style="margin:12px 0">Respring to apply changes.</p><button class="btn" id="r">Restart SpringBoard</button>';
+      $('r').onclick=respring;
+    });
+  };
+}
+
+function controls(){
+  const cc=$('cc');
+  cc.style.display='block';
+  cc.innerHTML='<p>Brightness</p><input type="range" id="br" min="0" max="70"><br><br><button class="btn" id="c1">Respring</button> <button class="btn" id="c2">Lock</button> <button class="btn red" id="c3">Close</button>';
+  $('br').value=70-($('dim').style.opacity*100);
+  $('br').oninput=e=>$('dim').style.opacity=(70-e.target.value)/100;
+  const hide=()=>cc.style.display='none';
+  $('c1').onclick=()=>{hide();respring()};
+  $('c2').onclick=()=>{hide();closeApp();$('lock').style.display='flex'};
+  $('c3').onclick=hide;
+}
+$('status').onclick=()=>{if(S.jb&&has('cc'))controls()};
+$('status').style.cursor='pointer';
+
+function boot(lines,done){
+  const el=$('boot'); el.style.display='flex'; el.textContent=''; let i=0;
+  const t=setInterval(()=>{
+    if(i<lines.length) el.textContent+=lines[i++]+'\n';
+    else{clearInterval(t);setTimeout(()=>{el.style.display='none';done()},600)}
+  },260);
+}
+function respring(){closeApp();boot(['Respringing...','Reloading home screen','Loading tweaks ('+S.on.length+')','Done'],render)}
+let from='50% 50%';
+const EASE='cubic-bezier(.2,.9,.25,1)';
+function closeApp(){
+  const a=$('app'); if(a.style.display!=='flex')return;
+  $('phone').classList.remove('opened');
+  a.getAnimations().forEach(x=>x.cancel());
+  const an=a.animate([{transform:'none',opacity:1,borderRadius:'0'},{transform:'scale(.1)',opacity:0,borderRadius:'200px'}],{duration:330,easing:EASE,fill:'forwards'});
+  an.onfinish=()=>{a.style.display='none';an.cancel()};
+}
+function unlock(){
+  const l=$('lock');
+  l.animate([{transform:'none',opacity:1},{transform:'translateY(-100%)',opacity:.3}],{duration:420,easing:EASE}).onfinish=()=>l.style.display='none';
+  const p=$('phone');
+  document.querySelectorAll('#widgets .w,#home .icon').forEach((e,i)=>e.style.setProperty('--d',i*25+'ms'));
+  p.classList.add('enter'); setTimeout(()=>p.classList.remove('enter'),1300);
+}
+let sy=null;
+$('lock').addEventListener('pointerdown',e=>sy=e.clientY);
+$('lock').addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>60)unlock();sy=null});
+
+function open_(k){
+  const a=$('app'); a.getAnimations().forEach(x=>x.cancel());
+  a.style.display='flex'; a.style.transformOrigin=from; $('title').textContent=APPS[k][1];
+  VIEWS[k]($('body')); $('phone').classList.add('opened');
+  a.animate([{transform:'scale(.12)',opacity:0,borderRadius:'200px'},{transform:'none',opacity:1,borderRadius:'0'}],{duration:450,easing:EASE});
+}
+
+const VIEWS={
+ jailbreak(el){
+  el.innerHTML=`<div style="text-align:center;padding-top:60px"><div style="font-size:80px">${S.jb?'🔓':'🔒'}</div>
+  <p style="margin:16px">${S.jb?'Device is jailbroken':'Device is locked down'}</p>
+  <button class="btn ${S.jb?'red':''}" id="go">${S.jb?'Restore device':'Jailbreak'}</button></div>`;
+  $('go').onclick=()=>{
+    if(S.jb){S=fresh();save();closeApp();boot(['Restoring...','Removing tweaks','Erasing Depot','Rebooting'],()=>{render();$('lock').style.display='flex'})}
+    else{closeApp();boot(['[*] PocketBreak v1.0','[*] Looking for device... found','[*] Running exploit','[+] Kernel read/write obtained','[*] Remounting filesystem','[*] Installing Depot','[*] Installing Terminal and Files','[+] Jailbreak complete!'],()=>{S.jb=true;save();render()})}
+  };
+ },
+ depot(el,tab='Featured'){
+  const list=tab==='Installed'?TWEAKS.filter(t=>has(t[0])):TWEAKS;
+  const rows=list.map(([id,e,n,d])=>`<div class="row"><span style="font-size:28px">${e}</span><div>${n}<small>${d}</small></div><button class="btn ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('')||'<p>No packages installed</p>';
+  const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>📦 ${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rows;
+  el.innerHTML=`<h1 style="margin-bottom:12px">${tab}</h1><div style="min-height:70vh">${body}</div><div class="tabs">${['Featured','Sources','Installed','Search'].map(t=>`<button class="${t===tab?'sel':''}">${t}</button>`).join('')}</div>`;
+  el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
+  if($('rs'))$('rs').onclick=respring;
+  if($('q'))$('q').oninput=e=>el.querySelectorAll('.row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?'':'none');
+  el.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>pkg(el,x.dataset.t,tab));
+ },
+ term(el){
+  el.innerHTML='<div id="out">Type help\n</div><input id="cmd" autocapitalize="off" autocorrect="off" placeholder="mobile@pocket:~$">';
+  $('cmd').onkeydown=e=>{
+    if(e.key!=='Enter')return;
+    const v=e.target.value.trim(); e.target.value='';
+    const [c,...a]=v.split(' '), arg=a.join(' ');
+    if(c==='clear'){$('out').textContent='';return}
+    if(c==='respring'){respring();return}
+    const R={help:'help, whoami, su, ls, tweaks, uname, echo, carrier <text>, respring, clear',
+     whoami:S.root?'root':'mobile', su:'You are now root', ls:'Applications  Library  Tweaks  var',
+     tweaks:S.on.join('\n')||'none installed', uname:'PocketOS 1.0 arm64', echo:arg,
+     carrier:'Carrier saved. Install CarrierTag and respring.'};
+    if(c==='su'){S.root=true;save()}
+    if(c==='carrier'){S.carrier=arg.slice(0,18);save()}
+    $('out').textContent+='$ '+v+'\n'+(R[c]??'command not found: '+c)+'\n';
+    el.scrollTop=el.scrollHeight;
+  };
+ },
+ files(el){
+  el.innerHTML=['📁 /Applications','📁 /Library/Tweaks','📁 /var/mobile',...S.on.map(t=>'🧩 '+t+'.dylib')].map(f=>`<div class="row">${f}</div>`).join('');
+ },
+ notes(el){
+  el.innerHTML='<textarea id="n" rows="16" placeholder="Write something"></textarea>';
+  $('n').value=S.note; $('n').oninput=e=>{S.note=e.target.value;save()};
+ },
+ calc(el){
+  el.innerHTML='<div id="d" style="font-size:48px;text-align:right;padding:30px 8px;overflow:hidden">0</div><div class="calc"></div>';
+  let cur='0',prev=null,op=null,neu=true;
+  const run=()=>{const a=prev,b=+cur;cur=String(+(op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:a/b).toPrecision(10))};
+  ['7','8','9','÷','4','5','6','×','1','2','3','−','C','0','.','+','='].forEach(k=>{
+    const b=document.createElement('button');b.textContent=k;
+    if(k==='=')b.style.gridColumn='span 4';
+    b.onclick=()=>{
+      if(/[0-9.]/.test(k)){if(neu){cur=k==='.'?'0.':k;neu=false}else if(k!=='.'||!cur.includes('.'))cur=cur==='0'&&k!=='.'?k:cur+k}
+      else if(k==='C'){cur='0';prev=op=null;neu=true}
+      else if(k==='='){if(op){run();op=prev=null}neu=true}
+      else{if(op&&!neu)run();prev=+cur;op=k;neu=true}
+      $('d').textContent=cur;
+    };
+    el.querySelector('.calc').appendChild(b);
+  });
+ },
+ settings(el){
+  el.innerHTML=`<div class="row"><div>Device<small>PocketPhone</small></div></div>
+  <div class="row"><div>Jailbreak<small>${S.jb?'Installed':'Not installed'}</small></div></div>
+  <div class="row"><div>Tweaks enabled<small>${S.on.length}</small></div></div>
+  <button class="btn" id="lk">Lock screen</button><p style="color:#777;font-size:11px;margin-top:30px">About: PocketBreak is a web app for fun. It does not modify your device.</p>`;
+  const opt=(id,label,html)=>{if(!has(id))return;const r=document.createElement('div');r.className='row';r.innerHTML=`<div>${label}<br>${html}</div>`;el.insertBefore(r,$('lk'))};
+  opt('carrier','Carrier text','<input data-k="carrier" maxlength="18">');
+  opt('bigclock','Clock colour','<input type="color" data-k="color" value="#77ffff" style="height:44px">');
+  opt('bigclock','Lock message','<input data-k="msg">');
+  opt('sizer','Icon size','<input type="range" data-k="size" min="40" max="64">');
+  opt('sizer','Dock blur','<input type="range" data-k="blur" min="0" max="40">');
+  opt('css','CSS tweak','<textarea data-k="css" rows="5" placeholder=".icon i{transform:rotate(45deg)}"></textarea>');
+  opt('wall','Wallpaper','<input type="file" id="wp" accept="image/*">');
+  el.querySelectorAll('[data-k]').forEach(i=>{if(S[i.dataset.k]!=null)i.value=S[i.dataset.k];i.oninput=()=>{S[i.dataset.k]=i.value;save();render()}});
+  if($('wp'))$('wp').onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);S.wall=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(img.src);save();render()};
+    img.src=URL.createObjectURL(f);
+  };
+  $('lk').onclick=()=>{closeApp();$('lock').style.display='flex'};
+ },
+ phone(el){el.innerHTML='<div id="num" style="font-size:34px;text-align:center;height:60px"></div><div class="calc" style="grid-template-columns:repeat(3,1fr)">'+[...'123456789*0#'].map(k=>`<button>${k}</button>`).join('')+'</div>';el.querySelectorAll('button').forEach(b=>b.onclick=()=>$('num').textContent+=b.textContent)},
+ messages(el){el.innerHTML='<div class="row"><div>No Messages</div></div>'},
+ browser(el){el.innerHTML='<input placeholder="Search or enter address"><p style="text-align:center;margin-top:60px;color:#9a9db0">No Internet Connection</p>'},
+ music(el){el.innerHTML='<div class="row"><div>Library is empty</div></div>'},
+ camera(el){el.innerHTML='<div style="height:380px;background:#000;border-radius:12px"></div><p style="text-align:center;margin-top:20px;font-size:48px">⚪</p>'},
+ clock(el){el.innerHTML=`<p style="font-size:64px;text-align:center;margin-top:60px">${$('time').textContent}</p>`},
+ calendar(el){el.innerHTML=`<div class="row"><div>${$('date').textContent}<small>No events</small></div></div>`},
+ maps(el){el.innerHTML='<p style="font-size:90px;text-align:center;margin-top:60px">🗺️</p>'},
+ weather(el){el.innerHTML='<p style="text-align:center;font-size:80px;margin-top:40px">☀️<br>24°</p>'},
+ maker(el){
+  el.innerHTML='<p style="margin-bottom:8px">Pick an example or write CSS.</p><div id="ex" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div><textarea id="code" rows="8"></textarea><br><br><button class="btn" id="ap">Apply</button>';
+  Object.entries({Diamonds:'.icon i{transform:rotate(45deg);border-radius:8px}',Huge:'.icon i{width:66px;height:66px}',Ghost:'.icon{opacity:.45}',Gold:'.icon i{background-color:#c9a227!important}'}).forEach(([n,c])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>$('code').value=c;$('ex').append(b)});
+  $('code').value=S.css||'';
+  $('ap').onclick=()=>{S.css=$('code').value;save();render();closeApp()};
+ },
+ photos(el){
+  el.innerHTML='<div class="grid" style="grid-template-columns:repeat(3,1fr);gap:4px;padding:0">'+['🌅','🏔️','🌊','🌵','🌃','🍁','🐈','🚀','🌸'].map(e=>`<div style="aspect-ratio:1;background:#1d1f29;display:flex;align-items:center;justify-content:center;font-size:44px">${e}</div>`).join('')+'</div>';
+ }
+};
+
+function dot(){const i=Math.round($('apps').scrollLeft/($('apps').clientWidth||1));[...$('dots').children].forEach((d,n)=>d.className=n===i?'sel':'')}
+$('apps').addEventListener('scroll',dot);
+
+let G={x:0,y:1}, bodies=[], raf=0, listening=false;
+function gravity(){
+  cancelAnimationFrame(raf); bodies=[];
+  $('tilt').style.display=has('gravity')&&!listening?'block':'none';
+  if(!has('gravity')) return;
+  bodies=[...document.querySelectorAll('.page .icon')].map(el=>({el,x:0,y:0,vx:(Math.random()-.5)*3,vy:0}));
+  const step=()=>{
+    for(const b of bodies){
+      const e=b.el, pg=e.closest('.page');
+      b.vx=(b.vx+G.x*.6)*.99; b.vy=(b.vy+G.y*.6)*.99; b.x+=b.vx; b.y+=b.vy;
+      const minX=-e.offsetLeft, maxX=pg.clientWidth-e.offsetLeft-e.offsetWidth, minY=-e.offsetTop, maxY=pg.clientHeight-e.offsetTop-e.offsetHeight;
+      if(b.x<minX){b.x=minX;b.vx*=-.55} if(b.x>maxX){b.x=maxX;b.vx*=-.55}
+      if(b.y<minY){b.y=minY;b.vy*=-.55} if(b.y>maxY){b.y=maxY;b.vy*=-.55}
+    }
+    for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+      const p=bodies[i],q=bodies[j]; if(p.el.parentNode!==q.el.parentNode)continue;
+      const dx=q.el.offsetLeft+q.x-p.el.offsetLeft-p.x, dy=q.el.offsetTop+q.y-p.el.offsetTop-p.y, d=Math.hypot(dx,dy)||1, min=p.el.offsetWidth*.95;
+      if(d<min){const nx=dx/d,ny=dy/d,o=(min-d)/2,v=((q.vx-p.vx)*nx+(q.vy-p.vy)*ny)*.6;
+        p.x-=nx*o;p.y-=ny*o;q.x+=nx*o;q.y+=ny*o;
+        if(v<0){p.vx+=v*nx;p.vy+=v*ny;q.vx-=v*nx;q.vy-=v*ny}}
+    }
+    for(const b of bodies)b.el.style.transform=`translate(${b.x}px,${b.y}px)`;
+    raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+}
+function onTilt(e){
+  const a=e.accelerationIncludingGravity; if(!a||a.x==null)return;
+  if(!listening){listening=true;$('tilt').style.display='none'}
+  const sign=/iP(hone|ad|od)/.test(navigator.userAgent)?1:-1;
+  G={x:sign*a.x/9.8,y:-sign*a.y/9.8};
+}
+addEventListener('devicemotion',onTilt);
+$('tilt').onclick=async()=>{
+  let ok=true;
+  try{if(window.DeviceMotionEvent?.requestPermission)ok=await DeviceMotionEvent.requestPermission()==='granted'}catch(e){ok=false}
+  setTimeout(()=>{if(!listening){$('tilt').textContent=ok?'No sensor: swipe wallpaper':'Tilt blocked: swipe wallpaper'}},800);
+};
+let drag=null;
+$('home').addEventListener('pointerdown',e=>drag=[e.clientX,e.clientY]);
+$('home').addEventListener('pointerup',e=>{
+  if(!drag||!has('gravity')||listening)return;
+  const dx=e.clientX-drag[0],dy=e.clientY-drag[1],d=Math.hypot(dx,dy); if(d>40)G={x:dx/d,y:dy/d};
+});
+$('phone').addEventListener('pointerdown',e=>{
+  if(!has('confetti'))return;
+  const r=$('phone').getBoundingClientRect();
+  for(let i=0;i<14;i++){const c=document.createElement('span');c.className='pop';c.textContent=['✨','🎊','⭐','💜'][i%4];
+    c.style.left=e.clientX-r.x+'px';c.style.top=e.clientY-r.y+'px';$('phone').append(c);
+    c.animate([{transform:'none',opacity:1},{transform:`translate(${(Math.random()-.5)*180}px,${(Math.random()-.3)*180}px) rotate(${Math.random()*360}deg)`,opacity:0}],800).onfinish=()=>c.remove()}
+});
+
+function tick(){
+  const d=new Date(), t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  $('time').textContent=has('seconds')?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}):t; $('clock').textContent=t.replace(/\s?[AP]M/i,'');
+  $('wday').textContent=d.toLocaleDateString([],{weekday:'long'});$('wnum').textContent=d.getDate();
+  $('date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'});
+}
+tick();setInterval(tick,1000);
+navigator.getBattery?.().then(b=>$('batt').textContent=Math.round(b.level*100)+'%');
+if(!navigator.getBattery)$('batt').textContent='🔋';
+render(); $('lock').style.display='flex';
+</script>
+</body>
+</html>
