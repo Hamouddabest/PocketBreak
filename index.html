@@ -96,13 +96,29 @@ input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:1
 #world{position:absolute;left:0;right:0;bottom:0;top:calc(34px + env(safe-area-inset-top));z-index:6;pointer-events:none}
 #world .icon{position:absolute;left:0;top:0;width:76px;pointer-events:auto;touch-action:none;will-change:transform}
 .grav #widgets,.grav #dock,.grav #dots{visibility:hidden}
+#phone{font-family:-apple-system,system-ui,sans-serif}
+.icon i{border-radius:23%;color:#fff;background-image:linear-gradient(#ffffff40,#00000030)}
+.circle .icon i{border-radius:50%}
+.icon i svg{width:62%;height:62%}
+.pkg{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;position:relative;flex:none}
+.row .pkg{flex:none}.row div.meta{flex:1}
+.pkg svg{width:65%;height:65%;opacity:.35}.pkg em{position:absolute;font:700 22px system-ui;font-style:normal}
+.banner{height:150px;border-radius:20px;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,#3a7bfd,#8a3ffc 60%,#ff5f8f);margin-bottom:14px}
+.banner b{font-size:24px}
+.get{background:#ffffff1f!important;color:#5aa9ff;font-weight:700;border-radius:20px;padding:6px 18px}
+.get.red{color:#ff6b76}
+.term{font:13px ui-monospace,Menlo,monospace;background:#000;border-radius:16px;padding:12px;min-height:100%;display:flex;flex-direction:column}
+.term #out{color:#e6e6e6;margin:0;word-break:break-word}
+.term #ps{white-space:nowrap}.term .p{color:#4be37a}.term .d{color:#5aa9ff}.term .e{color:#ff6b76}
+.line{display:flex;gap:6px;align-items:center}.term .line input{background:none;padding:4px 0;font-size:16px;outline:0;flex:1;width:auto}
+.keys{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.keys button{background:#262833;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:13px ui-monospace,Menlo,monospace}
 </style>
 <style id="custom"></style>
 </head>
 <body>
 <div id="phone">
   <div id="status"><span id="time"></span><span id="carrier">PocketBreak</span><span>▂▄▆ <span id="batt">100%</span></span></div>
-  <div id="home"><div id="apps"><div id="widgets"><div class="w"><span id="wday"></span><b id="wnum"></b>No events today</div><div class="w">Riyadh<b>24°</b>☀️ Sunny</div></div></div><div id="dots"></div><div id="dock"></div></div>
+  <div id="home"><div id="apps"><div id="widgets"><div class="w"><span id="wday"></span><b id="wnum"></b>No events today</div><div class="w">Riyadh<b>24°</b>Sunny</div></div></div><div id="dots"></div><div id="dock"></div></div>
   <div id="fx"></div><div id="world"></div><button class="btn" id="tilt">Enable tilt</button>
   <div id="app"><header><button class="btn" onclick="closeApp()">‹ Home</button><span id="title"></span></header><div id="body"></div></div>
   <div id="lock"><div style="text-align:center"><div id="date"></div><div id="clock"></div><div id="msg"></div></div><button class="btn" onclick="unlock()">Swipe up to unlock</button></div>
@@ -144,6 +160,28 @@ const TWEAKS=[
  ['bigtext','🔠','BoldNames','Bigger, bolder icon labels']
 ];
 
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const GLYPH={
+ phone:'<path fill="currentColor" d="M7 3l3 5-2 2c1.4 2.800 3.200 4.600 6 6l2-2 5 3c-.5 3-2.500 4-4.500 4C9 20.500 3.500 15 3 7.500 3 5.500 4 3.500 7 3z"/>',
+ messages:'<path fill="currentColor" d="M5 4h14a2 2 0 012 2v9a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/>',
+ browser:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ music:'<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4" stroke-width="2.4"/>',
+ camera:'<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M8 7l1.500-3h5L16 7"/><circle cx="12" cy="13" r="3.200"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+ calendar:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+ maps:'<path d="M12 21s7-6.200 7-11a7 7 0 10-14 0c0 4.800 7 11 7 11z"/><circle cx="12" cy="10" r="2.500"/>',
+ weather:'<circle cx="8" cy="8" r="3"/><path d="M9 19h8a3.500 3.500 0 000-7 5 5 0 00-9.500 1A3 3 0 009 19z" fill="currentColor"/>',
+ jailbreak:'<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V7a4 4 0 017.500-2"/>',
+ depot:'<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
+ term:'<path d="M5 7l5 5-5 5M12 18h7" stroke-width="2.4"/>',
+ files:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+ notes:'<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"/>',
+ calc:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.500 12h.1M12 12h.1M15.500 12h.1M8.500 16h.1M12 16h.1M15.500 16h.1" stroke-width="2.4"/>',
+ settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.200" fill="currentColor"/><circle cx="15" cy="12" r="2.200" fill="currentColor"/><circle cx="8" cy="17" r="2.200" fill="currentColor"/>',
+ photos:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',
+ maker:'<path d="M14 6a4 4 0 00-5 5l-6 6 4 4 6-6a4 4 0 005-5l-3 3-4-4z"/>'
+};
+const tile=(id,i)=>`<span class="pkg" style="background:hsl(${i*47%360} 65% 48%)">${svg(GLYPH.depot)}<em>${TWEAKS[i][2][0]}</em></span>`;
 const APPS={
  phone:['📞','Phone','#2fbf4a'], messages:['💬','Messages','#35c759'], browser:['🧭','Browser','#1e7be0'], music:['🎵','Music','#e8395a'],
  weather:['⛅','Weather','#3a8fd8'], camera:['📷','Camera','#777b85'], clock:['🕰️','Clock','#16161a'], calendar:['📅','Calendar','#d8453c'], maps:['🗺️','Maps','#4a9d5b'],
@@ -154,7 +192,7 @@ const APPS={
 
 function icon(k){
   const [e,n,c]=APPS[k], b=document.createElement('button');
-  b.className='icon'; b.innerHTML=`<i style="background:${c}">${e}</i><span>${n}</span>`;
+  b.className='icon'; b.innerHTML=`<i style="background-color:${c}">${svg(GLYPH[k])}</i><span>${n}</span>`;
   b.onclick=()=>{
     const r=b.querySelector('i').getBoundingClientRect(), p=$('phone').getBoundingClientRect();
     from=`${r.x+r.width/2-p.x}px ${r.y+r.height/2-p.y}px`; open_(k);
@@ -193,7 +231,7 @@ function render(){
 
 function pkg(el,id,tab){
   const [,e,n,d]=TWEAKS.find(t=>t[0]===id), on=has(id);
-  el.innerHTML=`<button class="btn" id="bk">‹ ${tab}</button><div style="text-align:center;padding:30px 0"><div style="font-size:64px">${e}</div><h2>${n}</h2><p style="margin:8px;color:#9a9db0">${d}</p><p style="color:#9a9db0;font-size:12px">Version 1.0 · Depot Main Repo</p><br><button class="btn ${on?'red':''}" id="q">${on?'Remove':'Get'}</button></div>`;
+  el.innerHTML=`<button class="btn" id="bk">‹ ${tab}</button><div style="text-align:center;padding:30px 0"><div style="display:flex;justify-content:center;margin-bottom:12px">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}</div><h2>${n}</h2><p style="margin:8px;color:#9a9db0">${d}</p><p style="color:#9a9db0;font-size:12px">Version 1.0 · Depot Main Repo</p><br><button class="btn ${on?'red':''}" id="q">${on?'Remove':'Get'}</button></div>`;
   $('bk').onclick=()=>VIEWS.depot(el,tab);
   $('q').onclick=()=>{
     el.innerHTML=`<h2>Queue</h2><div class="row"><div>${n}<small>${on?'Remove':'Install'}</small></div></div><button class="btn" id="ok">Confirm</button>`;
@@ -256,7 +294,7 @@ function open_(k){
 
 const VIEWS={
  jailbreak(el){
-  el.innerHTML=`<div style="text-align:center;padding-top:60px"><div style="font-size:80px">${S.jb?'🔓':'🔒'}</div>
+  el.innerHTML=`<div style="text-align:center;padding-top:60px"><div style="width:90px;margin:auto">${svg(GLYPH.jailbreak)}</div>
   <p style="margin:16px">${S.jb?'Device is jailbroken':'Device is locked down'}</p>
   <button class="btn ${S.jb?'red':''}" id="go">${S.jb?'Restore device':'Jailbreak'}</button></div>`;
   $('go').onclick=()=>{
@@ -266,8 +304,8 @@ const VIEWS={
  },
  depot(el,tab='Featured'){
   const list=tab==='Installed'?TWEAKS.filter(t=>has(t[0])):TWEAKS;
-  const rows=list.map(([id,e,n,d])=>`<div class="row"><span style="font-size:28px">${e}</span><div>${n}<small>${d}</small></div><button class="btn ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('')||'<p>No packages installed</p>';
-  const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>📦 ${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rows;
+  const rows=list.map(([id,e,n,d])=>`<div class="row">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}<div class="meta">${n}<small>${d}</small></div><button class="btn get ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('')||'<p>No packages installed</p>';
+  const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Featured'?'<div class="banner"><small>FEATURED</small><b>Gravity</b>Icons with real physics</div>':'')+(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rows;
   el.innerHTML=`<h1 style="margin-bottom:12px">${tab}</h1><div style="min-height:70vh">${body}</div><div class="tabs">${['Featured','Sources','Installed','Search'].map(t=>`<button class="${t===tab?'sel':''}">${t}</button>`).join('')}</div>`;
   el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
   if($('rs'))$('rs').onclick=respring;
@@ -275,25 +313,61 @@ const VIEWS={
   el.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>pkg(el,x.dataset.t,tab));
  },
  term(el){
-  el.innerHTML='<div id="out">Type help\n</div><input id="cmd" autocapitalize="off" autocorrect="off" placeholder="mobile@pocket:~$">';
-  $('cmd').onkeydown=e=>{
-    if(e.key!=='Enter')return;
-    const v=e.target.value.trim(); e.target.value='';
-    const [c,...a]=v.split(' '), arg=a.join(' ');
-    if(c==='clear'){$('out').textContent='';return}
-    if(c==='respring'){respring();return}
-    const R={help:'help, whoami, su, ls, tweaks, uname, echo, carrier <text>, respring, clear',
-     whoami:S.root?'root':'mobile', su:'You are now root', ls:'Applications  Library  Tweaks  var',
-     tweaks:S.on.join('\n')||'none installed', uname:'PocketOS 1.0 arm64', echo:arg,
-     carrier:'Carrier saved. Install CarrierTag and respring.'};
-    if(c==='su'){S.root=true;save()}
-    if(c==='carrier'){S.carrier=arg.slice(0,18);save()}
-    $('out').textContent+='$ '+v+'\n'+(R[c]??'command not found: '+c)+'\n';
-    el.scrollTop=el.scrollHeight;
+  S.fs=S.fs||{'/':null,'/var':null,'/var/mobile':null,'/var/mobile/Documents':null,'/var/mobile/readme.txt':'Welcome to PocketBreak. Type help.','/etc':null,'/etc/apt':null,'/etc/apt/sources.list':'deb https://repo.pocketbreak.local ./','/Applications':null,'/Library':null,'/Library/Tweaks':null};
+  let cwd='/var/mobile', hist=[], at=0;
+  el.innerHTML='<div class="term"><div id="out"></div><div class="line"><span class="p" id="ps"></span><input id="cmd" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></div><div class="keys">'+['Tab','↑','↓','/','-','|','clear'].map(k=>`<button>${k}</button>`).join('')+'</div></div>';
+  const inp=$('cmd'), out=$('out');
+  const print=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;d.style.whiteSpace='pre-wrap';out.append(d)};
+  const prompt=()=>$('ps').textContent=`${S.root?'root':'mobile'}@iPhone:${cwd.replace('/var/mobile','~')} ${S.root?'#':'$'}`;
+  const path=p=>{if(!p||p==='~')return '/var/mobile';const r=[];(p.startsWith('/')?p:p.replace(/^~/,'/var/mobile').startsWith('/')?p.replace(/^~/,'/var/mobile'):cwd+'/'+p).split('/').forEach(x=>{if(x==='..')r.pop();else if(x&&x!=='.')r.push(x)});return '/'+r.join('/')};
+  const kids=d=>Object.keys(S.fs).filter(k=>k!=='/'&&k.slice(0,k.lastIndexOf('/')||1)===d);
+  const exists=p=>p in S.fs, isDir=p=>S.fs[p]===null, parentOk=p=>isDir(p.slice(0,p.lastIndexOf('/')||1));
+  const name=p=>p.split('/').pop();
+  const CMDS={
+   help:()=>print('Files:  ls cd pwd cat mkdir touch rm echo\nSystem: whoami su exit uname date uptime ps neofetch\nTweaks: apt list | apt install <id> | apt remove <id>\n        respring carrier <text>\nOther:  history clear help'),
+   pwd:()=>print(cwd),
+   ls:a=>{const p=path(a.find(x=>x[0]!=='-')||cwd);if(!exists(p))return print('ls: no such file or directory','e');if(!isDir(p))return print(name(p));kids(p).sort().forEach(k=>print(name(k)+(isDir(k)?'/':''),isDir(k)?'d':''))},
+   cd:a=>{const p=path(a[0]);if(isDir(p))cwd=p;else print('cd: not a directory: '+a[0],'e')},
+   cat:a=>{const p=path(a[0]);if(a[0]&&typeof S.fs[p]==='string')print(S.fs[p]);else print('cat: cannot read '+(a[0]||''),'e')},
+   mkdir:a=>a.forEach(x=>{const p=path(x);if(!exists(p)&&parentOk(p))S.fs[p]=null;else print('mkdir: cannot create '+x,'e')}),
+   touch:a=>a.forEach(x=>{const p=path(x);if(!parentOk(p))print('touch: cannot create '+x,'e');else if(!exists(p))S.fs[p]=''}),
+   rm:a=>{const rec=a.some(x=>/^-.*r/.test(x));a.filter(x=>x[0]!=='-').forEach(x=>{const p=path(x);if(p==='/'||!exists(p))return print('rm: cannot remove '+x,'e');if(isDir(p)&&!rec)return print('rm: '+x+' is a directory','e');Object.keys(S.fs).forEach(k=>{if(k===p||k.startsWith(p+'/'))delete S.fs[k]})});if(!isDir(cwd))cwd='/'},
+   echo:(a,raw)=>{const m=raw.match(/^echo\s*(.*?)\s*(>>?)\s*(\S+)$/);if(!m)return print(a.join(' '));const p=path(m[3]);if(!parentOk(p)||isDir(p))return print('echo: cannot write '+m[3],'e');S.fs[p]=(m[2]==='>>'&&S.fs[p]?S.fs[p]+'\n':'')+m[1]},
+   whoami:()=>print(S.root?'root':'mobile'),
+   su:()=>{S.root=true}, exit:()=>{if(S.root)S.root=false;else closeApp()},
+   uname:a=>print(a[0]==='-a'?'PocketOS iPhone 1.0 arm64':'PocketOS'),
+   date:()=>print(new Date().toString()),
+   uptime:()=>print('up '+Math.floor(performance.now()/60000)+' min'),
+   ps:()=>print('  PID  COMMAND\n    1  launchd\n   42  SpringBoard\n   87  depotd\n  131  bash'),
+   neofetch:()=>print(`${S.root?'root':'mobile'}@iPhone\n--------------\nOS: PocketOS 1.0 arm64\nShell: pocket-sh\nResolution: ${innerWidth}x${innerHeight}\nPackages: ${S.on.length} (apt)\nUptime: ${Math.floor(performance.now()/60000)} min`,'d'),
+   apt:a=>{const [c,id]=a;
+     if(c==='list')return TWEAKS.forEach(t=>print(t[0]+(has(t[0])?' [installed]':''),has(t[0])?'p':''));
+     if((c==='install'||c==='remove')&&TWEAKS.some(t=>t[0]===id)){S.on=S.on.filter(x=>x!==id);if(c==='install')S.on.push(id);print('Reading package lists... Done\n'+(c==='install'?'Setting up ':'Removing ')+id+'... Done\nRun respring to apply.');return}
+     print('usage: apt list | apt install <id> | apt remove <id>','e')},
+   history:()=>hist.forEach((h,i)=>print((i+1)+'  '+h)),
+   carrier:a=>{S.carrier=a.join(' ').slice(0,18);print('Carrier saved. Needs the carrier package.')},
+   clear:()=>out.textContent='',
+   respring:()=>respring()
   };
+  CMDS.sbreload=CMDS.respring;
+  const run=()=>{
+    const raw=inp.value.trim();inp.value='';print($('ps').textContent+' '+raw,'p');
+    if(raw){hist.push(raw);const [c,...a]=raw.split(/\s+/);Object.hasOwn(CMDS,c)?CMDS[c](a,raw):print(c+': command not found','e')}
+    at=hist.length;save();prompt();$('body').scrollTop=$('body').scrollHeight;
+  };
+  inp.onkeydown=e=>{if(e.key==='Enter')run()};
+  el.querySelectorAll('.keys button').forEach(k=>k.onclick=()=>{
+    const t=k.textContent;
+    if(t==='↑'||t==='↓'){at=Math.max(0,Math.min(hist.length,at+(t==='↑'?-1:1)));inp.value=hist[at]||''}
+    else if(t==='Tab'){const w=inp.value.split(' '),last=w.pop(),m=(w.length?kids(cwd).map(name):Object.keys(CMDS)).filter(x=>x.startsWith(last));if(m.length===1)inp.value=[...w,m[0]].join(' ');else if(m.length)print(m.join('  '))}
+    else if(t==='clear')out.textContent='';
+    else inp.value+=t;
+    inp.focus();
+  });
+  print('PocketBreak shell. Type help to see commands.','d');prompt();
  },
  files(el){
-  el.innerHTML=['📁 /Applications','📁 /Library/Tweaks','📁 /var/mobile',...S.on.map(t=>'🧩 '+t+'.dylib')].map(f=>`<div class="row">${f}</div>`).join('');
+  el.innerHTML=['/Applications','/Library/Tweaks','/var/mobile',...S.on.map(t=>t+'.dylib')].map(f=>`<div class="row">${f}</div>`).join('');
  },
  notes(el){
   el.innerHTML='<textarea id="n" rows="16" placeholder="Write something"></textarea>';
