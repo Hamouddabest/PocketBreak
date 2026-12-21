@@ -391,6 +391,7 @@ function onTilt(e){
   G={x:sign*a.x/9.8,y:-sign*a.y/9.8};
 }
 addEventListener('devicemotion',onTilt);
+window.nativeTilt=(x,y)=>{listening=true;$('tilt').style.display='none';G={x,y}};
 $('tilt').onclick=async()=>{
   let ok=true;
   try{if(window.DeviceMotionEvent?.requestPermission)ok=await DeviceMotionEvent.requestPermission()==='granted'}catch(e){ok=false}

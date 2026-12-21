@@ -1,0 +1,27 @@
+name: Build IPA
+on:
+  push:
+    paths: [index.html, 'ios/**', .github/workflows/ipa.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned IPA
+        run: |
+          set -eo pipefail
+          APP=build/Payload/PocketBreak.app
+          mkdir -p "$APP" dist
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -parse-as-library -O ios/App.swift -o "$APP/PocketBreak" 2>&1 | tee build/log.txt
+          cp ios/Info.plist index.html "$APP/"
+          (cd build && zip -qry ../dist/PocketBreak.ipa Payload)
+      - name: Save IPA to the repository
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add dist/PocketBreak.ipa
+          git commit -m "Build IPA" || exit 0
+          git push
