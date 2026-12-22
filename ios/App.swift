@@ -1,6 +1,53 @@
 import SwiftUI
 import WebKit
 import CoreMotion
+import Compression
+
+func gunzip(_ d: Data) -> Data? {
+    let b = [UInt8](d)
+    guard b.count > 18, b[0] == 0x1f, b[1] == 0x8b else { return nil }
+    var i = 10
+    let f = b[3]
+    if f & 4 != 0 { guard i + 2 <= b.count else { return nil }; i += 2 + Int(b[i]) + (Int(b[i + 1]) << 8) }
+    if f & 8 != 0 { while i < b.count && b[i] != 0 { i += 1 }; i += 1 }
+    if f & 16 != 0 { while i < b.count && b[i] != 0 { i += 1 }; i += 1 }
+    if f & 2 != 0 { i += 2 }
+    guard i < b.count - 8 else { return nil }
+    let body = Data(b[i..<(b.count - 8)])
+    let cap = min(max(body.count * 20, 1 << 20), 256 << 20)
+    let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: cap)
+    defer { dst.deallocate() }
+    let n = body.withUnsafeBytes { src -> Int in
+        guard let p = src.bindMemory(to: UInt8.self).baseAddress else { return 0 }
+        return compression_decode_buffer(dst, cap, p, body.count, nil, COMPRESSION_ZLIB)
+    }
+    return n > 0 ? Data(bytes: dst, count: n) : nil
+}
+
+final class Bridge: NSObject, WKScriptMessageHandler {
+    weak var web: WKWebView?
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        guard let d = m.body as? [String: Any], let op = d["op"] as? String,
+              let s = d["url"] as? String, let u = URL(string: s),
+              u.scheme == "https" || u.scheme == "http" else { return }
+        if op == "open" {
+            UIApplication.shared.open(u)
+        } else if op == "fetch", let id = d["id"] as? Int {
+            var r = URLRequest(url: u)
+            r.timeoutInterval = 25
+            URLSession.shared.dataTask(with: r) { [weak self] data, resp, _ in
+                var b64 = "null"
+                if let data = data, (resp as? HTTPURLResponse)?.statusCode == 200 {
+                    let out = s.hasSuffix(".gz") ? gunzip(data) : data
+                    if let out = out { b64 = "\"" + out.base64EncodedString() + "\"" }
+                }
+                DispatchQueue.main.async {
+                    self?.web?.evaluateJavaScript("nativeNet(\(id),\(b64))", completionHandler: nil)
+                }
+            }.resume()
+        }
+    }
+}
 
 @main
 struct PocketBreakApp: App {
@@ -14,6 +61,7 @@ struct PocketBreakApp: App {
 struct WebView: UIViewRepresentable {
     final class Coordinator {
         let motion = CMMotionManager()
+        let bridge = Bridge()
         deinit { motion.stopDeviceMotionUpdates() }
     }
 
@@ -26,7 +74,9 @@ struct WebView: UIViewRepresentable {
         config.userContentController.addUserScript(
             WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
+        config.userContentController.add(context.coordinator.bridge, name: "net")
         let web = WKWebView(frame: .zero, configuration: config)
+        context.coordinator.bridge.web = web
         web.isOpaque = false
         web.backgroundColor = .black
         web.scrollView.isScrollEnabled = false

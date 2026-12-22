@@ -112,6 +112,9 @@ input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:1
 .term #ps{white-space:nowrap}.term .p{color:#4be37a}.term .d{color:#5aa9ff}.term .e{color:#ff6b76}
 .line{display:flex;gap:6px;align-items:center}.term .line input{background:none;padding:4px 0;font-size:16px;outline:0;flex:1;width:auto}
 .keys{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.keys button{background:#262833;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:13px ui-monospace,Menlo,monospace}
+.asi{width:56px;height:56px;border-radius:22%;flex:none;background:#2b2e3b;object-fit:cover}
+.rows small{display:block;color:#9a9db0}.row .meta{min-width:0}.row .meta b,.row .meta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hint{color:#9a9db0;font-size:12px;margin:10px 2px}
 </style>
 <style id="custom"></style>
 </head>
@@ -179,15 +182,25 @@ const GLYPH={
  calc:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.500 12h.1M12 12h.1M15.500 12h.1M8.500 16h.1M12 16h.1M15.500 16h.1" stroke-width="2.4"/>',
  settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.200" fill="currentColor"/><circle cx="15" cy="12" r="2.200" fill="currentColor"/><circle cx="8" cy="17" r="2.200" fill="currentColor"/>',
  photos:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',
+ appstore:'<path d="M12 4l-6 15M12 4l6 15M7.500 14.500h9M4 19h16"/>',
  maker:'<path d="M14 6a4 4 0 00-5 5l-6 6 4 4 6-6a4 4 0 005-5l-3 3-4-4z"/>'
 };
 const tile=(id,i)=>`<span class="pkg" style="background:hsl(${i*47%360} 65% 48%)">${svg(GLYPH.depot)}<em>${TWEAKS[i][2][0]}</em></span>`;
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let nid=0,pend={};
+window.nativeNet=(id,b64)=>{const p=pend[id];delete pend[id];p&&p(b64==null?null:new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))))};
+const bridge=()=>window.webkit?.messageHandlers?.net;
+function net(url){return new Promise(res=>{
+  const m=bridge();
+  if(m){const id=++nid;pend[id]=res;m.postMessage({op:'fetch',id,url});setTimeout(()=>{if(pend[id]){delete pend[id];res(null)}},30000);return}
+  fetch(url).then(async r=>{if(!r.ok)return null;if(url.endsWith('.gz')){if(!window.DecompressionStream)return null;return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()}return r.text()}).catch(()=>null).then(res)})}
+const openUrl=u=>{if(!/^https?:\/\//.test(u))return;const m=bridge();m?m.postMessage({op:'open',url:u}):window.open(u,'_blank')};
 const APPS={
  phone:['📞','Phone','#2fbf4a'], messages:['💬','Messages','#35c759'], browser:['🧭','Browser','#1e7be0'], music:['🎵','Music','#e8395a'],
  weather:['⛅','Weather','#3a8fd8'], camera:['📷','Camera','#777b85'], clock:['🕰️','Clock','#16161a'], calendar:['📅','Calendar','#d8453c'], maps:['🗺️','Maps','#4a9d5b'],
  jailbreak:['🔓','PocketBreak','#c0392b'], depot:['📦','Depot','#8e5a2b'], term:['⌨️','Terminal','#222'],
  files:['🗂️','Files','#2980b9'], notes:['📝','Notes','#d4a017'], calc:['🧮','Calculator','#555'],
- maker:['🧪','TweakMaker','#7a3fd1'], settings:['⚙️','Settings','#6c7380'], photos:['🌄','Photos','#27ae60']
+ appstore:['','App Store','#1e88f5'], maker:['🧪','TweakMaker','#7a3fd1'], settings:['⚙️','Settings','#6c7380'], photos:['🌄','Photos','#27ae60']
 };
 
 function icon(k){
@@ -212,7 +225,7 @@ function render(){
   const dock=['phone','browser','messages','music'];
   if(!has('css')) hidden.push('maker');
   const keys=Object.keys(APPS).filter(k=>!dock.includes(k)&&!hidden.includes(k));
-  const chunks=[keys.filter(k=>['camera','clock','calendar','maps','photos','notes','jailbreak','settings'].includes(k)),
+  const chunks=[keys.filter(k=>['camera','clock','calendar','maps','photos','notes','jailbreak','settings','appstore'].includes(k)),
     keys.filter(k=>['calc','weather'].includes(k)),keys.filter(k=>['depot','term','files','maker'].includes(k))].filter(c=>c.length);
   const w=$('widgets');
   $('apps').replaceChildren(...chunks.map((c,i)=>{const pg=document.createElement('div');pg.className='page';const g=document.createElement('div');g.className='grid';g.append(...c.map(icon));if(!i)pg.append(w);pg.append(g);return pg}));
@@ -229,6 +242,42 @@ function render(){
   }
 }
 
+const REPO={};
+function parseDeb(t){return t.split(/\n\n+/).map(b=>{const o={};let k;b.split('\n').forEach(l=>{if(/^\s/.test(l)){if(k)o[k]+='\n'+l.trim()}else{const i=l.indexOf(':');if(i>0){k=l.slice(0,i);o[k]=l.slice(i+1).trim()}}});return o}).filter(o=>o.Package)}
+function tabsBar(el,tab){
+  el.insertAdjacentHTML('beforeend',`<div class="tabs">${['Featured','Sources','Installed','Search'].map(t=>`<button class="${t===tab?'sel':''}">${t}</button>`).join('')}</div>`);
+  el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
+}
+function repos(el){
+  S.repos=S.repos||[['Chariz','https://repo.chariz.com/'],['Packix','https://repo.packix.com/'],['Dynastic','https://repo.dynastic.co/'],['BigBoss','https://apt.thebigboss.org/repofiles/cydia/']];
+  el.innerHTML='<h1 style="margin-bottom:12px">Sources</h1><div id="rl"></div><p class="hint">Add a repo by its address</p><input id="ru" placeholder="https://repo.example.com/" autocapitalize="off"><br><br><button class="btn" id="ra">Add repo</button><p class="hint">Browse real package lists. Installing real tweaks needs a real jailbroken device.</p>';
+  $('rl').innerHTML=S.repos.map((r,i)=>`<div class="row" data-i="${i}"><div class="meta"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><button class="btn get red" data-x="${i}">Remove</button></div>`).join('');
+  $('rl').querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.dataset.x!=null){S.repos.splice(+e.target.dataset.x,1);save();repos(el)}else repoPkgs(el,S.repos[r.dataset.i])});
+  $('ra').onclick=()=>{let u=$('ru').value.trim();if(!/^https?:\/\/./.test(u))return;if(!u.endsWith('/'))u+='/';S.repos.push([u.replace(/^https?:\/\//,'').split('/')[0],u]);save();repos(el)};
+  tabsBar(el,'Sources');
+}
+async function repoPkgs(el,[name,base]){
+  el.innerHTML=`<button class="btn" id="bk">‹ Sources</button><h2 style="margin:12px 0">${esc(name)}</h2><input id="rq" placeholder="Search packages"><div id="pl" class="rows"><p class="hint">Loading package list...</p></div>`;
+  $('bk').onclick=()=>repos(el);
+  if(!REPO[base]){
+    let t=null;
+    for(const f of ['Packages','Packages.gz']){const r=await net(base+f);if(r&&/^Package:/m.test(r)){t=r;break}}
+    if(!$('pl'))return;
+    REPO[base]=t?parseDeb(t).sort((a,b)=>(a.Name||a.Package).localeCompare(b.Name||b.Package)):null;
+  }
+  const list=REPO[base], L=$('pl'); if(!L)return;
+  if(!list){L.innerHTML='<p class="hint">Could not load this repo. It may be offline, or only offer compressed lists this app cannot read (.bz2).</p>';return}
+  const draw=q=>{
+    const m=list.filter(o=>!q||(o.Name||o.Package).toLowerCase().includes(q)||(o.Description||'').toLowerCase().includes(q)||o.Package.toLowerCase().includes(q));
+    L.innerHTML=`<p class="hint">${m.length} packages</p>`+m.slice(0,150).map((o,i)=>`<div class="row" data-i="${i}"><div class="meta"><b>${esc(o.Name||o.Package)}</b><small>${esc((o.Description||'').split('\n')[0])}</small><small>${esc(o.Version||'')} ${o.Section?'· '+esc(o.Section):''}</small></div></div>`).join('');
+    L.querySelectorAll('.row').forEach(r=>r.onclick=()=>repoDetail(el,m[r.dataset.i],[name,base]));
+  };
+  $('rq').oninput=e=>draw(e.target.value.trim().toLowerCase());draw('');
+}
+function repoDetail(el,o,repo){
+  el.innerHTML=`<button class="btn" id="bk">‹ ${esc(repo[0])}</button><h2 style="margin:14px 0 4px">${esc(o.Name||o.Package)}</h2><p class="hint" style="margin:0 0 12px">${esc(o.Package)} · ${esc(o.Version||'')}</p><div class="row"><div class="meta" style="white-space:normal">${esc(o.Description||'No description')}</div></div><div class="row"><div class="meta" style="white-space:normal">Author: ${esc(o.Author||o.Maintainer||'Unknown')}<small>Section: ${esc(o.Section||'')}</small><small>Size: ${o.Size?Math.round(o.Size/1024)+' KB':'n/a'}</small></div></div>${o.Depiction?'<button class="btn" id="dp">Open depiction</button>':''}<p class="hint">Real packages install through a package manager on a jailbroken device. PocketBreak does not install them.</p>`;
+  $('bk').onclick=()=>repoPkgs(el,repo); if($('dp'))$('dp').onclick=()=>openUrl(o.Depiction);
+}
 function pkg(el,id,tab){
   const [,e,n,d]=TWEAKS.find(t=>t[0]===id), on=has(id);
   el.innerHTML=`<button class="btn" id="bk">‹ ${tab}</button><div style="text-align:center;padding:30px 0"><div style="display:flex;justify-content:center;margin-bottom:12px">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}</div><h2>${n}</h2><p style="margin:8px;color:#9a9db0">${d}</p><p style="color:#9a9db0;font-size:12px">Version 1.0 · Depot Main Repo</p><br><button class="btn ${on?'red':''}" id="q">${on?'Remove':'Get'}</button></div>`;
@@ -303,6 +352,7 @@ const VIEWS={
   };
  },
  depot(el,tab='Featured'){
+  if(tab==='Sources')return repos(el);
   const list=tab==='Installed'?TWEAKS.filter(t=>has(t[0])):TWEAKS;
   const rows=list.map(([id,e,n,d])=>`<div class="row">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}<div class="meta">${n}<small>${d}</small></div><button class="btn get ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('')||'<p>No packages installed</p>';
   const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Featured'?'<div class="banner"><small>FEATURED</small><b>Gravity</b>Icons with real physics</div>':'')+(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rows;
@@ -420,6 +470,21 @@ const VIEWS={
  clock(el){el.innerHTML=`<p style="font-size:64px;text-align:center;margin-top:60px">${$('time').textContent}</p>`},
  calendar(el){el.innerHTML=`<div class="row"><div>${$('date').textContent}<small>No events</small></div></div>`},
  maps(el){el.innerHTML='<p style="font-size:90px;text-align:center;margin-top:60px">🗺️</p>'},
+ appstore(el){
+  el.innerHTML='<h1 style="margin-bottom:10px">App Store</h1><input id="as" placeholder="Search apps" autocapitalize="off" style="margin-bottom:10px"><div id="asl" class="rows"></div>';
+  let seq=0;
+  const show=async(q)=>{
+    const my=++seq,L=$('asl');L.innerHTML='<p class="hint">Loading...</p>';
+    const url=q?'https://itunes.apple.com/search?media=software&limit=30&term='+encodeURIComponent(q):'https://rss.applemarketingtools.com/api/v2/us/apps/top-free/30/apps.json';
+    const t=await net(url); if(my!==seq)return;
+    let items=[];try{const j=JSON.parse(t);items=q?j.results.map(r=>({n:r.trackName,a:r.artistName,i:r.artworkUrl100,u:r.trackViewUrl,p:r.formattedPrice||'',g:r.primaryGenreName,r:r.averageUserRating})):j.feed.results.map(r=>({n:r.name,a:r.artistName,i:r.artworkUrl100,u:r.url,p:'Free',g:(r.genres?.[0]||{}).name}))}catch(e){}
+    if(!items.length){L.innerHTML='<p class="hint">'+(t==null?'Could not reach the App Store. Check your connection.':'No results.')+'</p>';return}
+    L.innerHTML=(q?'':'<p class="hint">TOP FREE APPS</p>')+items.map((x,n)=>`<div class="row"><img class="asi" src="${esc(x.i)}" alt=""><div class="meta"><b>${esc(x.n)}</b><small>${esc(x.a)}</small><small>${esc(x.g||'')}${x.r?' · '+x.r.toFixed(1)+' ★':''}</small></div><button class="btn get" data-n="${n}">${esc(x.p==='Free'?'Get':x.p||'View')}</button></div>`).join('');
+    L.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>openUrl(items[b.dataset.n].u));
+  };
+  let tm;$('as').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>show(e.target.value.trim()),400)};
+  show('');
+ },
  weather(el){el.innerHTML='<p style="text-align:center;font-size:80px;margin-top:40px">☀️<br>24°</p>'},
  maker(el){
   el.innerHTML='<p style="margin-bottom:8px">Pick an example or write CSS.</p><div id="ex" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div><textarea id="code" rows="8"></textarea><br><br><button class="btn" id="ap">Apply</button>';
