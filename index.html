@@ -129,7 +129,7 @@ input,textarea{width:100%;background:#1d1f29;color:#fff;border:0;border-radius:1
 </div>
 <script>
 const $=id=>document.getElementById(id), KEY='pocketbreak';
-const fresh=()=>({jb:false,on:[],note:''});
+const fresh=()=>({jb:false,on:[],note:'',apps:[],pk:[]});
 let S=fresh();
 try{S={...S,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -189,6 +189,7 @@ const tile=(id,i)=>`<span class="pkg" style="background:hsl(${i*47%360} 65% 48%)
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let nid=0,pend={};
 window.nativeNet=(id,b64)=>{const p=pend[id];delete pend[id];p&&p(b64==null?null:new TextDecoder().decode(Uint8Array.from(atob(b64),c=>c.charCodeAt(0))))};
+const dl={};window.nativeDl=(id,size)=>{const f=dl[id];delete dl[id];f&&f(size>=0,size)};
 const bridge=()=>window.webkit?.messageHandlers?.net;
 function net(url){return new Promise(res=>{
   const m=bridge();
@@ -204,8 +205,8 @@ const APPS={
 };
 
 function icon(k){
-  const [e,n,c]=APPS[k], b=document.createElement('button');
-  b.className='icon'; b.innerHTML=`<i style="background-color:${c}">${svg(GLYPH[k])}</i><span>${n}</span>`;
+  const [e,n,c,img]=APPS[k], b=document.createElement('button');
+  b.className='icon'; b.innerHTML=`<i style="background-color:${c}">${img?`<img src="${esc(img)}" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">`:svg(GLYPH[k]||GLYPH.depot)}</i><span>${n}</span>`;
   b.onclick=()=>{
     const r=b.querySelector('i').getBoundingClientRect(), p=$('phone').getBoundingClientRect();
     from=`${r.x+r.width/2-p.x}px ${r.y+r.height/2-p.y}px`; open_(k);
@@ -213,6 +214,10 @@ function icon(k){
 }
 function render(){
   const p=$('phone');
+  S.apps=S.apps||[];S.pk=S.pk||[];
+  Object.keys(APPS).filter(k=>/^(app|pk)_/.test(k)).forEach(k=>delete APPS[k]);
+  S.apps.forEach(a=>APPS['app_'+a.id]=['',String(a.n).slice(0,14),'#fff',a.i]);
+  S.pk.filter(o=>/application/i.test(o.Section||'')).forEach(o=>APPS['pk_'+o.Package]=['',String(o.Name||o.Package).slice(0,14),'#4f7f5a',/^https:/.test(o.Icon||'')?o.Icon:null]);
   TWEAKS.forEach(([id])=>p.classList.toggle(id,has(id)));
   p.style.background=has('matrix')?'linear-gradient(#000,#042b10)':has('midnight')?'linear-gradient(#05060f,#1a1f4a)':'';
   if(has('wall')&&S.wall) p.style.background=`url(${S.wall}) center/cover`;
@@ -226,7 +231,7 @@ function render(){
   if(!has('css')) hidden.push('maker');
   const keys=Object.keys(APPS).filter(k=>!dock.includes(k)&&!hidden.includes(k));
   const chunks=[keys.filter(k=>['camera','clock','calendar','maps','photos','notes','jailbreak','settings','appstore'].includes(k)),
-    keys.filter(k=>['calc','weather'].includes(k)),keys.filter(k=>['depot','term','files','maker'].includes(k))].filter(c=>c.length);
+    keys.filter(k=>['calc','weather'].includes(k)||/^(app|pk)_/.test(k)),keys.filter(k=>['depot','term','files','maker'].includes(k))].filter(c=>c.length);
   const w=$('widgets');
   $('apps').replaceChildren(...chunks.map((c,i)=>{const pg=document.createElement('div');pg.className='page';const g=document.createElement('div');g.className='grid';g.append(...c.map(icon));if(!i)pg.append(w);pg.append(g);return pg}));
   $('dots').innerHTML=chunks.map(()=>'<u></u>').join('');dot();
@@ -250,7 +255,7 @@ function tabsBar(el,tab){
 }
 function repos(el){
   S.repos=S.repos||[['Chariz','https://repo.chariz.com/'],['Packix','https://repo.packix.com/'],['Dynastic','https://repo.dynastic.co/'],['BigBoss','https://apt.thebigboss.org/repofiles/cydia/']];
-  el.innerHTML='<h1 style="margin-bottom:12px">Sources</h1><div id="rl"></div><p class="hint">Add a repo by its address</p><input id="ru" placeholder="https://repo.example.com/" autocapitalize="off"><br><br><button class="btn" id="ra">Add repo</button><p class="hint">Browse real package lists. Installing real tweaks needs a real jailbroken device.</p>';
+  el.innerHTML='<h1 style="margin-bottom:12px">Sources</h1><div id="rl"></div><p class="hint">Add a repo by its address</p><input id="ru" placeholder="https://repo.example.com/" autocapitalize="off"><br><br><button class="btn" id="ra">Add repo</button><p class="hint">Browse real package lists and download packages.</p>';
   $('rl').innerHTML=S.repos.map((r,i)=>`<div class="row" data-i="${i}"><div class="meta"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><button class="btn get red" data-x="${i}">Remove</button></div>`).join('');
   $('rl').querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.dataset.x!=null){S.repos.splice(+e.target.dataset.x,1);save();repos(el)}else repoPkgs(el,S.repos[r.dataset.i])});
   $('ra').onclick=()=>{let u=$('ru').value.trim();if(!/^https?:\/\/./.test(u))return;if(!u.endsWith('/'))u+='/';S.repos.push([u.replace(/^https?:\/\//,'').split('/')[0],u]);save();repos(el)};
@@ -275,8 +280,20 @@ async function repoPkgs(el,[name,base]){
   $('rq').oninput=e=>draw(e.target.value.trim().toLowerCase());draw('');
 }
 function repoDetail(el,o,repo){
-  el.innerHTML=`<button class="btn" id="bk">‹ ${esc(repo[0])}</button><h2 style="margin:14px 0 4px">${esc(o.Name||o.Package)}</h2><p class="hint" style="margin:0 0 12px">${esc(o.Package)} · ${esc(o.Version||'')}</p><div class="row"><div class="meta" style="white-space:normal">${esc(o.Description||'No description')}</div></div><div class="row"><div class="meta" style="white-space:normal">Author: ${esc(o.Author||o.Maintainer||'Unknown')}<small>Section: ${esc(o.Section||'')}</small><small>Size: ${o.Size?Math.round(o.Size/1024)+' KB':'n/a'}</small></div></div>${o.Depiction?'<button class="btn" id="dp">Open depiction</button>':''}<p class="hint">Real packages install through a package manager on a jailbroken device. PocketBreak does not install them.</p>`;
+  el.innerHTML=`<button class="btn" id="bk">‹ ${esc(repo[0])}</button><h2 style="margin:14px 0 4px">${esc(o.Name||o.Package)}</h2><p class="hint" style="margin:0 0 12px">${esc(o.Package)} · ${esc(o.Version||'')}</p><div class="row"><div class="meta" style="white-space:normal">${esc(o.Description||'No description')}</div></div><div class="row"><div class="meta" style="white-space:normal">Author: ${esc(o.Author||o.Maintainer||'Unknown')}<small>Section: ${esc(o.Section||'')}</small><small>Size: ${o.Size?Math.round(o.Size/1024)+' KB':'n/a'}</small></div></div><button class="btn" id="gt">Get</button> ${o.Depiction?'<button class="btn" id="dp">Open depiction</button>':''}<p class="hint" id="gn">Get downloads the package file. Tweaks cannot change a real iPhone, and apps in the Applications section appear on the home screen.</p>`;
   $('bk').onclick=()=>repoPkgs(el,repo); if($('dp'))$('dp').onclick=()=>openUrl(o.Depiction);
+  const have=()=>S.pk.some(x=>x.Package===o.Package), gt=$('gt'); gt.textContent=have()?'Remove':'Get';
+  gt.onclick=()=>{
+    if(have()){S.pk=S.pk.filter(x=>x.Package!==o.Package);save();render();gt.textContent='Get';return}
+    const done=(ok,size)=>{gt.disabled=false;if(!ok){gt.textContent='Failed. Retry';return}
+      S.pk.push({Package:o.Package,Name:o.Name,Version:o.Version,Section:o.Section,Description:o.Description,Depiction:o.Depiction,Icon:o.Icon,size});save();render();gt.textContent='Remove';
+      $('gn').textContent='Downloaded '+Math.max(1,Math.round((size||0)/1024))+' KB. Find it in Installed.'};
+    if(!o.Filename)return done(false);
+    gt.disabled=true;gt.textContent='Downloading...';
+    const url=/^https?:/.test(o.Filename)?o.Filename:repo[1]+o.Filename, m=bridge();
+    if(m){const id=++nid;dl[id]=done;m.postMessage({op:'download',id,url,name:o.Package})}
+    else setTimeout(()=>done(true,+o.Size||0),1200);
+  };
 }
 function pkg(el,id,tab){
   const [,e,n,d]=TWEAKS.find(t=>t[0]===id), on=has(id);
@@ -337,7 +354,7 @@ $('lock').addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>60)unlock(
 function open_(k){
   const a=$('app'); a.getAnimations().forEach(x=>x.cancel());
   a.style.display='flex'; a.style.transformOrigin=from; $('title').textContent=APPS[k][1];
-  VIEWS[k]($('body')); $('phone').classList.add('opened');
+  (VIEWS[k]||VIEWS.dyn)($('body'),k); $('phone').classList.add('opened');
   a.animate([{transform:'scale(.12)',opacity:0,borderRadius:'200px'},{transform:'none',opacity:1,borderRadius:'0'}],{duration:450,easing:EASE});
 }
 
@@ -354,11 +371,14 @@ const VIEWS={
  depot(el,tab='Featured'){
   if(tab==='Sources')return repos(el);
   const list=tab==='Installed'?TWEAKS.filter(t=>has(t[0])):TWEAKS;
-  const rows=list.map(([id,e,n,d])=>`<div class="row">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}<div class="meta">${n}<small>${d}</small></div><button class="btn get ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('')||'<p>No packages installed</p>';
-  const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Featured'?'<div class="banner"><small>FEATURED</small><b>Gravity</b>Icons with real physics</div>':'')+(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rows;
+  const rows=list.map(([id,e,n,d])=>`<div class="row">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}<div class="meta">${n}<small>${d}</small></div><button class="btn get ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('');
+  const pkRows=tab==='Installed'?S.pk.map((o,i)=>`<div class="row"><div class="meta"><b>${esc(o.Name||o.Package)}</b><small>${esc(o.Version||'')} · ${esc(o.Section||'')}</small></div><button class="btn get red" data-p="${i}">Remove</button></div>`).join(''):'';
+  const rowsAll=(rows+pkRows)||'<p>No packages installed</p>';
+  const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Featured'?'<div class="banner"><small>FEATURED</small><b>Gravity</b>Icons with real physics</div>':'')+(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rowsAll;
   el.innerHTML=`<h1 style="margin-bottom:12px">${tab}</h1><div style="min-height:70vh">${body}</div><div class="tabs">${['Featured','Sources','Installed','Search'].map(t=>`<button class="${t===tab?'sel':''}">${t}</button>`).join('')}</div>`;
   el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
   if($('rs'))$('rs').onclick=respring;
+  el.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{S.pk.splice(+x.dataset.p,1);save();render();VIEWS.depot(el,tab)});
   if($('q'))$('q').oninput=e=>el.querySelectorAll('.row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?'':'none');
   el.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>pkg(el,x.dataset.t,tab));
  },
@@ -417,7 +437,7 @@ const VIEWS={
   print('PocketBreak shell. Type help to see commands.','d');prompt();
  },
  files(el){
-  el.innerHTML=['/Applications','/Library/Tweaks','/var/mobile',...S.on.map(t=>t+'.dylib')].map(f=>`<div class="row">${f}</div>`).join('');
+  el.innerHTML=['/Applications','/Library/Tweaks','/var/mobile',...S.on.map(t=>t+'.dylib'),...(S.pk||[]).map(o=>'/var/lib/dpkg/'+o.Package)].map(f=>`<div class="row">${f}</div>`).join('');
  },
  notes(el){
   el.innerHTML='<textarea id="n" rows="16" placeholder="Write something"></textarea>';
@@ -477,13 +497,28 @@ const VIEWS={
     const my=++seq,L=$('asl');L.innerHTML='<p class="hint">Loading...</p>';
     const url=q?'https://itunes.apple.com/search?media=software&limit=30&term='+encodeURIComponent(q):'https://rss.applemarketingtools.com/api/v2/us/apps/top-free/30/apps.json';
     const t=await net(url); if(my!==seq)return;
-    let items=[];try{const j=JSON.parse(t);items=q?j.results.map(r=>({n:r.trackName,a:r.artistName,i:r.artworkUrl100,u:r.trackViewUrl,p:r.formattedPrice||'',g:r.primaryGenreName,r:r.averageUserRating})):j.feed.results.map(r=>({n:r.name,a:r.artistName,i:r.artworkUrl100,u:r.url,p:'Free',g:(r.genres?.[0]||{}).name}))}catch(e){}
+    let items=[];try{const j=JSON.parse(t);items=q?j.results.map(r=>({id:r.trackId,n:r.trackName,a:r.artistName,i:r.artworkUrl100,u:r.trackViewUrl,p:r.formattedPrice||'',g:r.primaryGenreName,r:r.averageUserRating})):j.feed.results.map(r=>({id:r.id,n:r.name,a:r.artistName,i:r.artworkUrl100,u:r.url,p:'Free',g:(r.genres?.[0]||{}).name}))}catch(e){}
     if(!items.length){L.innerHTML='<p class="hint">'+(t==null?'Could not reach the App Store. Check your connection.':'No results.')+'</p>';return}
-    L.innerHTML=(q?'':'<p class="hint">TOP FREE APPS</p>')+items.map((x,n)=>`<div class="row"><img class="asi" src="${esc(x.i)}" alt=""><div class="meta"><b>${esc(x.n)}</b><small>${esc(x.a)}</small><small>${esc(x.g||'')}${x.r?' · '+x.r.toFixed(1)+' ★':''}</small></div><button class="btn get" data-n="${n}">${esc(x.p==='Free'?'Get':x.p||'View')}</button></div>`).join('');
-    L.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>openUrl(items[b.dataset.n].u));
+    L.innerHTML=(q?'':'<p class="hint">TOP FREE APPS</p>')+items.map((x,n)=>`<div class="row"><img class="asi" src="${esc(x.i)}" alt=""><div class="meta"><b>${esc(x.n)}</b><small>${esc(x.a)}</small><small>${esc(x.g||'')}${x.r?' · '+x.r.toFixed(1)+' ★':''}</small></div><button class="btn get" data-n="${n}">${esc(S.apps.some(a=>String(a.id)===String(x.id))?'Open':(x.p==='Free'?'Get':x.p||'Get'))}</button></div>`).join('');
+    L.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{
+      const x=items[b.dataset.n];
+      if(S.apps.some(a=>String(a.id)===String(x.id))){closeApp();setTimeout(()=>open_('app_'+x.id),380);return}
+      let p=0;b.disabled=true;
+      const t=setInterval(()=>{p+=7+Math.random()*9;b.textContent=Math.min(100,Math.round(p))+'%';
+        if(p>=100){clearInterval(t);S.apps.push({id:x.id,n:x.n,a:x.a,i:x.i,u:x.u});save();render();b.disabled=false;b.textContent='Open'}},120);
+    });
   };
   let tm;$('as').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>show(e.target.value.trim()),400)};
   show('');
+ },
+ dyn(el,k){
+  const a=S.apps.find(x=>'app_'+x.id===k), o=S.pk.find(x=>'pk_'+x.Package===k);
+  if(!a&&!o){el.innerHTML='';return}
+  const img=APPS[k][3];
+  const n=a?a.n:(o.Name||o.Package), sub=a?a.a:(o.Version||''), t=a?'This is a shortcut in PocketBreak. The real app runs from the App Store.':((o.Description||'').split('\n')[0]+'\n\nThe package file is saved in the PocketBreak folder in the Files app. Real jailbreak apps only run on a real jailbroken device.');
+  el.innerHTML=`<div style="text-align:center;padding-top:30px">${img?`<img class="asi" style="width:96px;height:96px" src="${esc(img)}">`:''}<h2 style="margin:14px 0 4px">${esc(n)}</h2><p class="hint">${esc(sub)}</p><p style="margin:16px 4px;white-space:pre-wrap;color:#c8cbe0">${esc(t)}</p>${a?'<button class="btn" id="re">Open in App Store</button> ':(o.Depiction?'<button class="btn" id="re">Open depiction</button> ':'')}<button class="btn red" id="rm">Delete</button></div>`;
+  if($('re'))$('re').onclick=()=>openUrl(a?a.u:o.Depiction);
+  $('rm').onclick=()=>{if(a)S.apps=S.apps.filter(x=>x!==a);else S.pk=S.pk.filter(x=>x!==o);save();closeApp();render()};
  },
  weather(el){el.innerHTML='<p style="text-align:center;font-size:80px;margin-top:40px">☀️<br>24°</p>'},
  maker(el){

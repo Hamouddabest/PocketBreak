@@ -32,6 +32,24 @@ final class Bridge: NSObject, WKScriptMessageHandler {
               u.scheme == "https" || u.scheme == "http" else { return }
         if op == "open" {
             UIApplication.shared.open(u)
+        } else if op == "download", let id = d["id"] as? Int {
+            let name = (d["name"] as? String ?? "package").filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" }
+            URLSession.shared.downloadTask(with: u) { [weak self] tmp, resp, _ in
+                var size = -1
+                if let tmp = tmp, (resp as? HTTPURLResponse)?.statusCode == 200 {
+                    let fm = FileManager.default
+                    let dir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Tweaks")
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    let dest = dir.appendingPathComponent(name + ".deb")
+                    try? fm.removeItem(at: dest)
+                    if (try? fm.moveItem(at: tmp, to: dest)) != nil {
+                        size = (try? dest.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+                    }
+                }
+                DispatchQueue.main.async {
+                    self?.web?.evaluateJavaScript("nativeDl(\(id),\(size))", completionHandler: nil)
+                }
+            }.resume()
         } else if op == "fetch", let id = d["id"] as? Int {
             var r = URLRequest(url: u)
             r.timeoutInterval = 25
