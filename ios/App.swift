@@ -28,14 +28,19 @@ final class Bridge: NSObject, WKScriptMessageHandler {
     weak var web: WKWebView?
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         guard let d = m.body as? [String: Any], let op = d["op"] as? String,
-              let s = d["url"] as? String, let u = URL(string: s),
+              let s = d["url"] as? String,
+              let u = URL(string: s) ?? s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap({ URL(string: $0) }),
               u.scheme == "https" || u.scheme == "http" else { return }
         if op == "open" {
             UIApplication.shared.open(u)
         } else if op == "download", let id = d["id"] as? Int {
             let name = (d["name"] as? String ?? "package").filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" }
-            URLSession.shared.downloadTask(with: u) { [weak self] tmp, resp, _ in
+            var req = URLRequest(url: u)
+            req.timeoutInterval = 60
+            req.setValue("Telesphoreo APT-HTTP/1.0.592", forHTTPHeaderField: "User-Agent")
+            URLSession.shared.downloadTask(with: req) { [weak self] tmp, resp, _ in
                 var size = -1
+                if let code = (resp as? HTTPURLResponse)?.statusCode, code != 200 { size = -code }
                 if let tmp = tmp, (resp as? HTTPURLResponse)?.statusCode == 200 {
                     let fm = FileManager.default
                     let dir = fm.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("Tweaks")
@@ -53,6 +58,7 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         } else if op == "fetch", let id = d["id"] as? Int {
             var r = URLRequest(url: u)
             r.timeoutInterval = 25
+            r.setValue("Telesphoreo APT-HTTP/1.0.592", forHTTPHeaderField: "User-Agent")
             URLSession.shared.dataTask(with: r) { [weak self] data, resp, _ in
                 var b64 = "null"
                 if let data = data, (resp as? HTTPURLResponse)?.statusCode == 200 {

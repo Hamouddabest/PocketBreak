@@ -1,0 +1,1 @@
+{"name": "Pixel Icons", "css": ".icon i{border-radius:6px!important}"}

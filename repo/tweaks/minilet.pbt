@@ -1,0 +1,1 @@
+{"name": "Mini Widgets", "css": ".w{height:96px!important;padding:10px!important}.w b{font-size:30px!important}"}

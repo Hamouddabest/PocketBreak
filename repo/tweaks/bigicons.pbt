@@ -1,0 +1,1 @@
+{"name": "Big Icons", "css": ".icon i{width:68px!important;height:68px!important}.icon{font-size:12px}"}

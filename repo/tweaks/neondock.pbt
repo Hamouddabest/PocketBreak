@@ -1,0 +1,1 @@
+{"name": "Neon Dock", "css": "#dock{border-color:#2ff!important;box-shadow:0 0 22px #2ffa,inset 0 0 14px #2ff5!important}"}

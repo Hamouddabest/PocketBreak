@@ -215,6 +215,7 @@ function icon(k){
 function render(){
   const p=$('phone');
   S.apps=S.apps||[];S.pk=S.pk||[];
+  {let st=$('pbcss');if(!st){st=document.createElement('style');st.id='pbcss';document.head.append(st)}st.textContent=S.pk.filter(o=>o.css&&!o.off).map(o=>o.css).join('\n')}
   Object.keys(APPS).filter(k=>/^(app|pk)_/.test(k)).forEach(k=>delete APPS[k]);
   S.apps.forEach(a=>APPS['app_'+a.id]=['',String(a.n).slice(0,14),'#fff',a.i]);
   S.pk.filter(o=>/application/i.test(o.Section||'')).forEach(o=>APPS['pk_'+o.Package]=['',String(o.Name||o.Package).slice(0,14),'#4f7f5a',/^https:/.test(o.Icon||'')?o.Icon:null]);
@@ -254,7 +255,8 @@ function tabsBar(el,tab){
   el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
 }
 function repos(el){
-  S.repos=S.repos||[['Chariz','https://repo.chariz.com/'],['Packix','https://repo.packix.com/'],['Dynastic','https://repo.dynastic.co/'],['BigBoss','https://apt.thebigboss.org/repofiles/cydia/']];
+  S.repos=S.repos||[['PocketOS','https://raw.githubusercontent.com/Hamouddabest/pocketbreak/main/repo/'],['Chariz','https://repo.chariz.com/'],['Packix','https://repo.packix.com/'],['Dynastic','https://repo.dynastic.co/'],['BigBoss','https://apt.thebigboss.org/repofiles/cydia/']];
+  if(!S.repos.some(r=>r[1].includes('Hamouddabest/pocketbreak')))S.repos.unshift(['PocketOS','https://raw.githubusercontent.com/Hamouddabest/pocketbreak/main/repo/']);
   el.innerHTML='<h1 style="margin-bottom:12px">Sources</h1><div id="rl"></div><p class="hint">Add a repo by its address</p><input id="ru" placeholder="https://repo.example.com/" autocapitalize="off"><br><br><button class="btn" id="ra">Add repo</button><p class="hint">Browse real package lists and download packages.</p>';
   $('rl').innerHTML=S.repos.map((r,i)=>`<div class="row" data-i="${i}"><div class="meta"><b>${esc(r[0])}</b><small>${esc(r[1])}</small></div><button class="btn get red" data-x="${i}">Remove</button></div>`).join('');
   $('rl').querySelectorAll('.row').forEach(r=>r.onclick=e=>{if(e.target.dataset.x!=null){S.repos.splice(+e.target.dataset.x,1);save();repos(el)}else repoPkgs(el,S.repos[r.dataset.i])});
@@ -280,17 +282,21 @@ async function repoPkgs(el,[name,base]){
   $('rq').oninput=e=>draw(e.target.value.trim().toLowerCase());draw('');
 }
 function repoDetail(el,o,repo){
-  el.innerHTML=`<button class="btn" id="bk">‹ ${esc(repo[0])}</button><h2 style="margin:14px 0 4px">${esc(o.Name||o.Package)}</h2><p class="hint" style="margin:0 0 12px">${esc(o.Package)} · ${esc(o.Version||'')}</p><div class="row"><div class="meta" style="white-space:normal">${esc(o.Description||'No description')}</div></div><div class="row"><div class="meta" style="white-space:normal">Author: ${esc(o.Author||o.Maintainer||'Unknown')}<small>Section: ${esc(o.Section||'')}</small><small>Size: ${o.Size?Math.round(o.Size/1024)+' KB':'n/a'}</small></div></div><button class="btn" id="gt">Get</button> ${o.Depiction?'<button class="btn" id="dp">Open depiction</button>':''}<p class="hint" id="gn">Get downloads the package file. Tweaks cannot change a real iPhone, and apps in the Applications section appear on the home screen.</p>`;
+  el.innerHTML=`<button class="btn" id="bk">‹ ${esc(repo[0])}</button><h2 style="margin:14px 0 4px">${esc(o.Name||o.Package)}</h2><p class="hint" style="margin:0 0 12px">${esc(o.Package)} · ${esc(o.Version||'')}</p><div class="row"><div class="meta" style="white-space:normal">${esc(o.Description||'No description')}</div></div><div class="row"><div class="meta" style="white-space:normal">Author: ${esc(o.Author||o.Maintainer||'Unknown')}<small>Section: ${esc(o.Section||'')}</small><small>Size: ${o.Size?Math.round(o.Size/1024)+' KB':'n/a'}</small></div></div><button class="btn" id="gt">Get</button> ${o.Depiction?'<button class="btn" id="dp">Open depiction</button>':''}<p class="hint" id="gn">Packages from the PocketOS source install and work here. Native tweaks from other repos download as files only.</p>`;
   $('bk').onclick=()=>repoPkgs(el,repo); if($('dp'))$('dp').onclick=()=>openUrl(o.Depiction);
   const have=()=>S.pk.some(x=>x.Package===o.Package), gt=$('gt'); gt.textContent=have()?'Remove':'Get';
   gt.onclick=()=>{
     if(have()){S.pk=S.pk.filter(x=>x.Package!==o.Package);save();render();gt.textContent='Get';return}
-    const done=(ok,size)=>{gt.disabled=false;if(!ok){gt.textContent='Failed. Retry';return}
-      S.pk.push({Package:o.Package,Name:o.Name,Version:o.Version,Section:o.Section,Description:o.Description,Depiction:o.Depiction,Icon:o.Icon,size});save();render();gt.textContent='Remove';
-      $('gn').textContent='Downloaded '+Math.max(1,Math.round((size||0)/1024))+' KB. Find it in Installed.'};
-    if(!o.Filename)return done(false);
+    const add=(extra)=>{S.pk.push({Package:o.Package,Name:o.Name,Version:o.Version,Section:o.Section,Description:o.Description,Depiction:o.Depiction,Icon:o.Icon,...extra});save();render();gt.disabled=false;gt.textContent='Remove'};
+    const fail=why=>{gt.disabled=false;gt.textContent='Failed ('+why+'). Retry'};
+    if(!o.Filename)return fail('no download path');
     gt.disabled=true;gt.textContent='Downloading...';
-    const url=/^https?:/.test(o.Filename)?o.Filename:repo[1]+o.Filename, m=bridge();
+    const url=(/^https?:/.test(o.Filename)?o.Filename:repo[1]+o.Filename.replace(/^\.\//,'')).replace(/ /g,'%20'), m=bridge();
+    if(o['X-PocketOS']){
+      net(url).then(t=>{let j;try{j=JSON.parse(t)}catch(e){}if(!j||typeof j.css!=='string')return fail('could not load');add({css:j.css});$('gn').textContent='Installed. The tweak is active now.'});
+      return;
+    }
+    const done=(ok,size)=>{if(!ok)return fail(size<-1?'HTTP '+(-size):'network error');add({size});$('gn').textContent='Downloaded '+Math.max(1,Math.round(size/1024))+' KB. This is a native tweak: PocketOS can store it but cannot run it.'};
     if(m){const id=++nid;dl[id]=done;m.postMessage({op:'download',id,url,name:o.Package})}
     else setTimeout(()=>done(true,+o.Size||0),1200);
   };
@@ -372,12 +378,13 @@ const VIEWS={
   if(tab==='Sources')return repos(el);
   const list=tab==='Installed'?TWEAKS.filter(t=>has(t[0])):TWEAKS;
   const rows=list.map(([id,e,n,d])=>`<div class="row">${tile(id,TWEAKS.findIndex(t=>t[0]===id))}<div class="meta">${n}<small>${d}</small></div><button class="btn get ${has(id)?'red':''}" data-t="${id}">${has(id)?'Remove':'Get'}</button></div>`).join('');
-  const pkRows=tab==='Installed'?S.pk.map((o,i)=>`<div class="row"><div class="meta"><b>${esc(o.Name||o.Package)}</b><small>${esc(o.Version||'')} · ${esc(o.Section||'')}</small></div><button class="btn get red" data-p="${i}">Remove</button></div>`).join(''):'';
+  const pkRows=tab==='Installed'?S.pk.map((o,i)=>`<div class="row"><div class="meta"><b>${esc(o.Name||o.Package)}</b><small>${esc(o.Version||'')} · ${esc(o.Section||'')}</small></div>${o.css?`<button class="btn get" data-o="${i}">${o.off?'Off':'On'}</button>`:''}<button class="btn get red" data-p="${i}">Remove</button></div>`).join(''):'';
   const rowsAll=(rows+pkRows)||'<p>No packages installed</p>';
   const body=tab==='Sources'?['Depot Main Repo','PocketBreak Repo'].map(r=>`<div class="row"><div>${r}<small>${TWEAKS.length} packages</small></div></div>`).join(''):(tab==='Featured'?'<div class="banner"><small>FEATURED</small><b>Gravity</b>Icons with real physics</div>':'')+(tab==='Search'?'<input id="q" placeholder="Packages" style="margin-bottom:10px">':'<button class="btn" id="rs" style="margin-bottom:12px">Respring</button>')+rowsAll;
   el.innerHTML=`<h1 style="margin-bottom:12px">${tab}</h1><div style="min-height:70vh">${body}</div><div class="tabs">${['Featured','Sources','Installed','Search'].map(t=>`<button class="${t===tab?'sel':''}">${t}</button>`).join('')}</div>`;
   el.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>VIEWS.depot(el,x.textContent));
   if($('rs'))$('rs').onclick=respring;
+  el.querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const o=S.pk[+x.dataset.o];o.off=!o.off;save();render();VIEWS.depot(el,tab)});
   el.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{S.pk.splice(+x.dataset.p,1);save();render();VIEWS.depot(el,tab)});
   if($('q'))$('q').oninput=e=>el.querySelectorAll('.row').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(e.target.value.toLowerCase())?'':'none');
   el.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>pkg(el,x.dataset.t,tab));

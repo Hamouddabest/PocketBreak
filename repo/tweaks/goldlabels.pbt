@@ -1,0 +1,1 @@
+{"name": "Gold Labels", "css": ".icon span{color:#ffd54a!important;font-weight:700}"}

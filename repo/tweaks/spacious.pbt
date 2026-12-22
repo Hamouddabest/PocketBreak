@@ -1,0 +1,1 @@
+{"name": "Spacious", "css": ".grid{gap:34px 6px!important}"}

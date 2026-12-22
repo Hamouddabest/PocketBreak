@@ -1,0 +1,89 @@
+Package: pocketos.sunset
+Name: Sunset
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Warm sunset wallpaper
+Filename: tweaks/sunset.pbt
+Size: 109
+X-PocketOS: 1
+
+Package: pocketos.roundock
+Name: Round Dock
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Extra round, floating dock
+Filename: tweaks/roundock.pbt
+Size: 123
+X-PocketOS: 1
+
+Package: pocketos.bigicons
+Name: Big Icons
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Larger home screen icons
+Filename: tweaks/bigicons.pbt
+Size: 104
+X-PocketOS: 1
+
+Package: pocketos.pixel
+Name: Pixel Icons
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Square, sharp icons
+Filename: tweaks/pixel.pbt
+Size: 70
+X-PocketOS: 1
+
+Package: pocketos.neondock
+Name: Neon Dock
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Glowing cyan dock
+Filename: tweaks/neondock.pbt
+Size: 123
+X-PocketOS: 1
+
+Package: pocketos.goldlabels
+Name: Gold Labels
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Gold icon names
+Filename: tweaks/goldlabels.pbt
+Size: 85
+X-PocketOS: 1
+
+Package: pocketos.glassbar
+Name: Glass Bar
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Frosted status bar
+Filename: tweaks/glassbar.pbt
+Size: 139
+X-PocketOS: 1
+
+Package: pocketos.spacious
+Name: Spacious
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Wider icon spacing
+Filename: tweaks/spacious.pbt
+Size: 60
+X-PocketOS: 1
+
+Package: pocketos.minilet
+Name: Mini Widgets
+Version: 1.0
+Section: Tweaks
+Author: PocketBreak
+Description: Smaller home widgets
+Filename: tweaks/minilet.pbt
+Size: 113
+X-PocketOS: 1

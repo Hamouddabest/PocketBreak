@@ -1,0 +1,1 @@
+{"name": "Glass Bar", "css": "#status{background:#0007;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);padding-bottom:10px}"}
