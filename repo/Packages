@@ -87,3 +87,33 @@ Description: Smaller home widgets
 Filename: tweaks/minilet.pbt
 Size: 113
 X-PocketOS: 1
+
+Package: pocketos.app.notepad
+Name: Notepad
+Version: 1.0
+Section: Applications
+Author: PocketBreak
+Description: A simple notepad that remembers your text.
+Filename: apps/notepad.po
+Size: 867
+X-PocketOS: 1
+
+Package: pocketos.app.stopwatch
+Name: Stopwatch
+Version: 1.0
+Section: Applications
+Author: PocketBreak
+Description: Stopwatch with laps. Keeps your last laps.
+Filename: apps/stopwatch.po
+Size: 1845
+X-PocketOS: 1
+
+Package: pocketos.app.tictactoe
+Name: Tic Tac Toe
+Version: 1.0
+Section: Applications
+Author: PocketBreak
+Description: Play against the phone. It never loses.
+Filename: apps/tictactoe.po
+Size: 2267
+X-PocketOS: 1

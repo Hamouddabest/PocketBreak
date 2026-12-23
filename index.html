@@ -182,6 +182,7 @@ const GLYPH={
  calc:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.500 12h.1M12 12h.1M15.500 12h.1M8.500 16h.1M12 16h.1M15.500 16h.1" stroke-width="2.4"/>',
  settings:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.200" fill="currentColor"/><circle cx="15" cy="12" r="2.200" fill="currentColor"/><circle cx="8" cy="17" r="2.200" fill="currentColor"/>',
  photos:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l6-5 4 3 3-2 4 3"/>',
+ installer:'<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/>',
  appstore:'<path d="M12 4l-6 15M12 4l6 15M7.500 14.500h9M4 19h16"/>',
  maker:'<path d="M14 6a4 4 0 00-5 5l-6 6 4 4 6-6a4 4 0 005-5l-3 3-4-4z"/>'
 };
@@ -201,12 +202,12 @@ const APPS={
  weather:['⛅','Weather','#3a8fd8'], camera:['📷','Camera','#777b85'], clock:['🕰️','Clock','#16161a'], calendar:['📅','Calendar','#d8453c'], maps:['🗺️','Maps','#4a9d5b'],
  jailbreak:['🔓','PocketBreak','#c0392b'], depot:['📦','Depot','#8e5a2b'], term:['⌨️','Terminal','#222'],
  files:['🗂️','Files','#2980b9'], notes:['📝','Notes','#d4a017'], calc:['🧮','Calculator','#555'],
- appstore:['','App Store','#1e88f5'], maker:['🧪','TweakMaker','#7a3fd1'], settings:['⚙️','Settings','#6c7380'], photos:['🌄','Photos','#27ae60']
+ installer:['','Installer','#2a8f6a'], appstore:['','App Store','#1e88f5'], maker:['🧪','TweakMaker','#7a3fd1'], settings:['⚙️','Settings','#6c7380'], photos:['🌄','Photos','#27ae60']
 };
 
 function icon(k){
-  const [e,n,c,img]=APPS[k], b=document.createElement('button');
-  b.className='icon'; b.innerHTML=`<i style="background-color:${c}">${img?`<img src="${esc(img)}" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">`:svg(GLYPH[k]||GLYPH.depot)}</i><span>${n}</span>`;
+  const [e,n,c,img,glyph]=APPS[k], b=document.createElement('button');
+  b.className='icon'; b.innerHTML=`<i style="background-color:${c}">${img?`<img src="${esc(img)}" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">`:glyph?`<b style="font:600 30px system-ui">${esc(glyph)}</b>`:svg(GLYPH[k]||GLYPH.depot)}</i><span>${n}</span>`;
   b.onclick=()=>{
     const r=b.querySelector('i').getBoundingClientRect(), p=$('phone').getBoundingClientRect();
     from=`${r.x+r.width/2-p.x}px ${r.y+r.height/2-p.y}px`; open_(k);
@@ -218,7 +219,7 @@ function render(){
   {let st=$('pbcss');if(!st){st=document.createElement('style');st.id='pbcss';document.head.append(st)}st.textContent=S.pk.filter(o=>o.css&&!o.off).map(o=>o.css).join('\n')}
   Object.keys(APPS).filter(k=>/^(app|pk)_/.test(k)).forEach(k=>delete APPS[k]);
   S.apps.forEach(a=>APPS['app_'+a.id]=['',String(a.n).slice(0,14),'#fff',a.i]);
-  S.pk.filter(o=>/application/i.test(o.Section||'')).forEach(o=>APPS['pk_'+o.Package]=['',String(o.Name||o.Package).slice(0,14),'#4f7f5a',/^https:/.test(o.Icon||'')?o.Icon:null]);
+  S.pk.filter(o=>o.html||/application/i.test(o.Section||'')).forEach(o=>APPS['pk_'+o.Package]=['',String(o.Name||o.Package).slice(0,14),o.color||'#4f7f5a',/^https:/.test(o.Icon||'')?o.Icon:null,o.glyph||'']);
   TWEAKS.forEach(([id])=>p.classList.toggle(id,has(id)));
   p.style.background=has('matrix')?'linear-gradient(#000,#042b10)':has('midnight')?'linear-gradient(#05060f,#1a1f4a)':'';
   if(has('wall')&&S.wall) p.style.background=`url(${S.wall}) center/cover`;
@@ -227,12 +228,12 @@ function render(){
   $('custom').textContent=has('css')?(S.css||''):'';
   $('clock').style.color=has('bigclock')?(S.color||'#7ff'):'';
   $('msg').textContent=has('bigclock')?(S.msg||''):'';
-  const hidden=S.jb?[]:['depot','term','files'];
+  const hidden=S.jb?[]:['depot','term','files','installer'];
   const dock=['phone','browser','messages','music'];
   if(!has('css')) hidden.push('maker');
   const keys=Object.keys(APPS).filter(k=>!dock.includes(k)&&!hidden.includes(k));
   const chunks=[keys.filter(k=>['camera','clock','calendar','maps','photos','notes','jailbreak','settings','appstore'].includes(k)),
-    keys.filter(k=>['calc','weather'].includes(k)||/^(app|pk)_/.test(k)),keys.filter(k=>['depot','term','files','maker'].includes(k))].filter(c=>c.length);
+    keys.filter(k=>['calc','weather'].includes(k)||/^(app|pk)_/.test(k)),keys.filter(k=>['depot','term','files','maker','installer'].includes(k))].filter(c=>c.length);
   const w=$('widgets');
   $('apps').replaceChildren(...chunks.map((c,i)=>{const pg=document.createElement('div');pg.className='page';const g=document.createElement('div');g.className='grid';g.append(...c.map(icon));if(!i)pg.append(w);pg.append(g);return pg}));
   $('dots').innerHTML=chunks.map(()=>'<u></u>').join('');dot();
@@ -293,13 +294,46 @@ function repoDetail(el,o,repo){
     gt.disabled=true;gt.textContent='Downloading...';
     const url=(/^https?:/.test(o.Filename)?o.Filename:repo[1]+o.Filename.replace(/^\.\//,'')).replace(/ /g,'%20'), m=bridge();
     if(o['X-PocketOS']){
-      net(url).then(t=>{let j;try{j=JSON.parse(t)}catch(e){}if(!j||typeof j.css!=='string')return fail('could not load');add({css:j.css});$('gn').textContent='Installed. The tweak is active now.'});
+      net(url).then(t=>{let j;try{j=JSON.parse(t)}catch(e){}
+        if(j&&j.po===1){const er=installPO(j);if(er)return fail(er);gt.disabled=false;gt.textContent='Remove';$('gn').textContent=j.type==='app'?'Installed. Find it on your home screen.':'Installed. The tweak is active now.';return}
+        if(!j||typeof j.css!=='string')return fail('could not load');add({css:j.css});$('gn').textContent='Installed. The tweak is active now.'});
       return;
     }
     const done=(ok,size)=>{if(!ok)return fail(size<-1?'HTTP '+(-size):'network error');add({size});$('gn').textContent='Downloaded '+Math.max(1,Math.round(size/1024))+' KB. This is a native tweak: PocketOS can store it but cannot run it.'};
     if(m){const id=++nid;dl[id]=done;m.postMessage({op:'download',id,url,name:o.Package})}
     else setTimeout(()=>done(true,+o.Size||0),1200);
   };
+}
+let sv;
+addEventListener('message',e=>{
+  const f=document.getElementById('poframe');if(!f||e.source!==f.contentWindow)return;
+  const d=e.data;if(!d||d.po!==1||typeof d.k!=='string')return;
+  const o=S.pk.find(x=>x.Package===f.dataset.id);if(!o)return;
+  let v;try{v=JSON.stringify(d.v)}catch(x){return}
+  if(v===undefined||v.length>200000)return;
+  (o.data=o.data||{})[d.k]=d.v;clearTimeout(sv);sv=setTimeout(save,300);
+});
+function runPO(el,o){
+  el.style.padding='0';el.style.display='flex';el.style.overflow='hidden';
+  const shim='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; media-src data: blob:; font-src data:; form-action \'none\'"><script>window.PO={data:'+JSON.stringify(o.data||{}).replace(/</g,'\\u003c')+',get:function(k){return this.data[k]},set:function(k,v){this.data[k]=v;parent.postMessage({po:1,k:k,v:v},"*")}};<\/script>';
+  const h=/<head[^>]*>/i.test(o.html)?o.html.replace(/<head[^>]*>/i,m=>m+shim):shim+o.html;
+  const f=document.createElement('iframe');f.id='poframe';f.dataset.id=o.Package;f.setAttribute('sandbox','allow-scripts');
+  f.style.cssText='flex:1;border:0;width:100%;background:#15161f';f.srcdoc=h;el.replaceChildren(f);
+}
+function installPO(j){
+  if(!j||j.po!==1||!j.id||!j.name)return 'Not a valid .po file';
+  if(j.type==='tweak'){if(typeof j.css!=='string')return 'Missing css'}
+  else if(j.type==='app'){if(typeof j.html!=='string')return 'Missing html';if(j.html.length>1500000)return 'App is too large'}
+  else return 'Unknown type';
+  const e={Package:String(j.id).slice(0,80),Name:String(j.name).slice(0,40),Version:String(j.version||'1.0').slice(0,20),Section:j.type==='app'?'Applications':'Tweaks',Description:String(j.description||'').slice(0,300),Author:String(j.author||'').slice(0,60)};
+  if(j.type==='tweak')e.css=j.css;
+  else{e.html=j.html;e.glyph=String(j.glyph||j.name[0]).slice(0,2);e.color=/^#[0-9a-f]{3,8}$/i.test(j.color||'')?j.color:'#4f7f5a'}
+  S.pk=S.pk.filter(x=>x.Package!==e.Package);S.pk.push(e);save();render();return null;
+}
+function showPO(box,j){
+  if(!j||j.po!==1){box.innerHTML='<p class="hint">This is not a valid .po file.</p>';return}
+  box.innerHTML=`<div class="row"><div class="meta" style="white-space:normal"><b style="white-space:normal">${esc(j.name)} ${esc(j.version||'')}</b><small style="white-space:normal">${esc(j.type)} · by ${esc(j.author||'unknown')}</small><small style="white-space:normal">${esc(j.description||'')}</small></div><button class="btn get" id="pi">Install</button></div><p class="hint">${j.type==='app'?'Apps run in a sandbox with no network access.':'Tweaks restyle PocketOS.'} Only install files you trust.</p>`;
+  $('pi').onclick=()=>{const er=installPO(j);box.innerHTML='<p class="hint">'+(er?esc(er):'Installed '+esc(j.name)+'.'+(j.type==='app'?' Find it on your home screen.':''))+'</p>'};
 }
 function pkg(el,id,tab){
   const [,e,n,d]=TWEAKS.find(t=>t[0]===id), on=has(id);
@@ -360,7 +394,7 @@ $('lock').addEventListener('pointerup',e=>{if(sy!==null&&sy-e.clientY>60)unlock(
 function open_(k){
   const a=$('app'); a.getAnimations().forEach(x=>x.cancel());
   a.style.display='flex'; a.style.transformOrigin=from; $('title').textContent=APPS[k][1];
-  (VIEWS[k]||VIEWS.dyn)($('body'),k); $('phone').classList.add('opened');
+  $('body').removeAttribute('style');(VIEWS[k]||VIEWS.dyn)($('body'),k); $('phone').classList.add('opened');
   a.animate([{transform:'scale(.12)',opacity:0,borderRadius:'200px'},{transform:'none',opacity:1,borderRadius:'0'}],{duration:450,easing:EASE});
 }
 
@@ -521,11 +555,42 @@ const VIEWS={
  dyn(el,k){
   const a=S.apps.find(x=>'app_'+x.id===k), o=S.pk.find(x=>'pk_'+x.Package===k);
   if(!a&&!o){el.innerHTML='';return}
+  if(o&&o.html)return runPO(el,o);
   const img=APPS[k][3];
   const n=a?a.n:(o.Name||o.Package), sub=a?a.a:(o.Version||''), t=a?'This is a shortcut in PocketBreak. The real app runs from the App Store.':((o.Description||'').split('\n')[0]+'\n\nThe package file is saved in the PocketBreak folder in the Files app. Real jailbreak apps only run on a real jailbroken device.');
   el.innerHTML=`<div style="text-align:center;padding-top:30px">${img?`<img class="asi" style="width:96px;height:96px" src="${esc(img)}">`:''}<h2 style="margin:14px 0 4px">${esc(n)}</h2><p class="hint">${esc(sub)}</p><p style="margin:16px 4px;white-space:pre-wrap;color:#c8cbe0">${esc(t)}</p>${a?'<button class="btn" id="re">Open in App Store</button> ':(o.Depiction?'<button class="btn" id="re">Open depiction</button> ':'')}<button class="btn red" id="rm">Delete</button></div>`;
   if($('re'))$('re').onclick=()=>openUrl(a?a.u:o.Depiction);
   $('rm').onclick=()=>{if(a)S.apps=S.apps.filter(x=>x!==a);else S.pk=S.pk.filter(x=>x!==o);save();closeApp();render()};
+ },
+ installer(el){
+  S.ipas=S.ipas||[];
+  el.innerHTML='<h1 style="margin-bottom:6px">Installer</h1><p class="hint">Install .po packages (apps and tweaks that run in PocketOS) or download .ipa files.</p><input id="iu" placeholder="Link to a .po or .ipa file" autocapitalize="off"><br><br><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ig">Download</button><label class="btn">Choose .po file<input type="file" id="if" accept=".po,.json,application/json,text/plain" hidden></label></div><div id="ires" style="margin-top:12px"></div><h2 style="margin:18px 0 6px">IPA files</h2><div id="ipl"></div>';
+  const box=$('ires');
+  const list=()=>{
+    $('ipl').innerHTML=S.ipas.map((x,i)=>`<div class="row"><div class="meta"><b>${esc(x.name)}.ipa</b><small>${(x.size/1048576).toFixed(1)} MB</small></div><button class="btn get" data-s="${i}">Share</button><button class="btn get red" data-d="${i}">Delete</button></div>`).join('')||'<p class="hint">No IPA files yet. Downloaded files are also in the Files app, in the PocketBreak folder. Share sends an IPA to AltStore, Sideloadly or TrollStore, which can install it for real. PocketOS cannot run it.</p>';
+    $('ipl').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>bridge()?.postMessage({op:'share',name:S.ipas[b.dataset.s].file}));
+    $('ipl').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const x=S.ipas.splice(+b.dataset.d,1)[0];bridge()?.postMessage({op:'rmipa',name:x.file});save();list()});
+  };
+  list();
+  $('ig').onclick=async()=>{
+    const u=$('iu').value.trim();
+    if(!/^https?:\/\//i.test(u)){box.innerHTML='<p class="hint">Enter a link starting with https://</p>';return}
+    const path=u.split(/[?#]/)[0];
+    if(/\.ipa$/i.test(path)){
+      const m=bridge();if(!m){openUrl(u);return}
+      let base='app';try{base=decodeURIComponent(path.split('/').pop()).replace(/\.ipa$/i,'').replace(/[^A-Za-z0-9._-]/g,'')||'app'}catch(x){}
+      const file=base+'-'+Math.random().toString(36).slice(2,6);
+      box.innerHTML='<p class="hint">Downloading '+esc(base)+'.ipa ...</p>';
+      const id=++nid;
+      dl[id]=(ok,size)=>{if(!ok){box.innerHTML='<p class="hint">Download failed ('+(size<-1?'HTTP '+(-size):'network error')+').</p>';return}S.ipas.push({name:base,file,size});save();box.innerHTML='<p class="hint">Saved. Tap Share to send it to an installer app.</p>';list()};
+      m.postMessage({op:'download',id,url:u,name:file,dir:'IPAs'});
+    }else{
+      box.innerHTML='<p class="hint">Loading...</p>';
+      const t=await net(u);let j;try{j=JSON.parse(t)}catch(x){}
+      if(t==null)box.innerHTML='<p class="hint">Could not download that link.</p>';else showPO(box,j);
+    }
+  };
+  $('if').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6){box.innerHTML='<p class="hint">File is too large (2 MB limit).</p>';return}let j;try{j=JSON.parse(await f.text())}catch(x){}showPO(box,j)};
  },
  weather(el){el.innerHTML='<p style="text-align:center;font-size:80px;margin-top:40px">☀️<br>24°</p>'},
  maker(el){
