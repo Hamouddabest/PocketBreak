@@ -196,7 +196,7 @@ function net(url){return new Promise(res=>{
   const m=bridge();
   if(m){const id=++nid;pend[id]=res;m.postMessage({op:'fetch',id,url});setTimeout(()=>{if(pend[id]){delete pend[id];res(null)}},30000);return}
   fetch(url).then(async r=>{if(!r.ok)return null;if(url.endsWith('.gz')){if(!window.DecompressionStream)return null;return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()}return r.text()}).catch(()=>null).then(res)})}
-const openUrl=u=>{if(!/^https?:\/\//.test(u))return;const m=bridge();m?m.postMessage({op:'open',url:u}):window.open(u,'_blank')};
+const openUrl=u=>{if(!/^(https?|livecontainer):\/\//.test(u))return;const m=bridge();m?m.postMessage({op:'open',url:u}):window.open(u,'_blank')};
 const APPS={
  phone:['📞','Phone','#2fbf4a'], messages:['💬','Messages','#35c759'], browser:['🧭','Browser','#1e7be0'], music:['🎵','Music','#e8395a'],
  weather:['⛅','Weather','#3a8fd8'], camera:['📷','Camera','#777b85'], clock:['🕰️','Clock','#16161a'], calendar:['📅','Calendar','#d8453c'], maps:['🗺️','Maps','#4a9d5b'],
@@ -564,7 +564,7 @@ const VIEWS={
  },
  installer(el){
   S.ipas=S.ipas||[];
-  el.innerHTML='<h1 style="margin-bottom:6px">Installer</h1><p class="hint">Install .po packages (apps and tweaks that run in PocketOS) or download .ipa files.</p><input id="iu" placeholder="Link to a .po or .ipa file" autocapitalize="off"><br><br><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ig">Download</button><label class="btn">Choose .po file<input type="file" id="if" accept=".po,.json,application/json,text/plain" hidden></label></div><div id="ires" style="margin-top:12px"></div><h2 style="margin:18px 0 6px">IPA files</h2><div id="ipl"></div>';
+  el.innerHTML='<h1 style="margin-bottom:6px">Installer</h1><p class="hint">Install .po packages (apps and tweaks that run in PocketOS) or download .ipa files.</p><input id="iu" placeholder="Link to a .po or .ipa file" autocapitalize="off"><br><br><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ig">Download</button><button class="btn" id="lc">Open in LiveContainer</button><label class="btn">Choose .po file<input type="file" id="if" accept=".po,.json,application/json,text/plain" hidden></label></div><div id="ires" style="margin-top:12px"></div><p class="hint">LiveContainer is a separate app that runs IPAs for real. Paste an .ipa link and tap Open in LiveContainer, or tap Share on a downloaded file and choose LiveContainer.</p><button class="btn" id="gl">Get LiveContainer</button><h2 style="margin:18px 0 6px">IPA files</h2><div id="ipl"></div>';
   const box=$('ires');
   const list=()=>{
     $('ipl').innerHTML=S.ipas.map((x,i)=>`<div class="row"><div class="meta"><b>${esc(x.name)}.ipa</b><small>${(x.size/1048576).toFixed(1)} MB</small></div><button class="btn get" data-s="${i}">Share</button><button class="btn get red" data-d="${i}">Delete</button></div>`).join('')||'<p class="hint">No IPA files yet. Downloaded files are also in the Files app, in the PocketBreak folder. Share sends an IPA to AltStore, Sideloadly or TrollStore, which can install it for real. PocketOS cannot run it.</p>';
@@ -572,6 +572,14 @@ const VIEWS={
     $('ipl').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const x=S.ipas.splice(+b.dataset.d,1)[0];bridge()?.postMessage({op:'rmipa',name:x.file});save();list()});
   };
   list();
+  $('gl').onclick=()=>openUrl('https://livecontainer.github.io/docs/installation');
+  $('lc').onclick=()=>{
+    const u=$('iu').value.trim();
+    if(!/^https?:\/\//i.test(u)||!/\.ipa$/i.test(u.split(/[?#]/)[0])){box.innerHTML='<p class="hint">Paste a link that ends in .ipa first.</p>';return}
+    if(!bridge()){box.innerHTML='<p class="hint">This only works in the PocketBreak app on your iPhone.</p>';return}
+    box.innerHTML='<p class="hint">Opening LiveContainer. If nothing happens, it is not installed yet. Tap Get LiveContainer.</p>';
+    openUrl('livecontainer://install?url='+encodeURIComponent(u));
+  };
   $('ig').onclick=async()=>{
     const u=$('iu').value.trim();
     if(!/^https?:\/\//i.test(u)){box.innerHTML='<p class="hint">Enter a link starting with https://</p>';return}

@@ -47,7 +47,8 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         if op == "share" || op == "rmipa" { handleIPA(op, d); return }
         guard let s = d["url"] as? String,
               let u = URL(string: s) ?? s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap({ URL(string: $0) }),
-              u.scheme == "https" || u.scheme == "http" else { return }
+              ["https", "http", "livecontainer"].contains(u.scheme ?? "") else { return }
+        if op != "open" && u.scheme == "livecontainer" { return }
         if op == "open" {
             UIApplication.shared.open(u)
         } else if op == "download", let id = d["id"] as? Int {
